@@ -1,0 +1,44 @@
+{
+ "slug": "rkka-o36-142-pogoreloe-1935",
+ "core_version": "1.11.0",
+ "kind": "map",
+ "from_vault": true,
+ "digests": [
+  "e391131f9e9783088c5ab36ebf05e6a6ff99ae702be336256afcd9d33b655a90"
+ ],
+ "files": [
+  {
+   "name": "RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg",
+   "bytes": 10307709,
+   "sha256": "e391131f9e9783088c5ab36ebf05e6a6ff99ae702be336256afcd9d33b655a90",
+   "format": "jpeg",
+   "width": 4882,
+   "height": 7297,
+   "path": "Хобби/365сд/Входящие для разбора/RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg",
+   "ocr": {
+    "skipped": "по флагу --no-ocr: рукописный материал, расшифровка вне проекта"
+   }
+  }
+ ],
+ "duplicates": [],
+ "warnings": [
+  "дата документа не заполнена в манифесте"
+ ],
+ "suggested_document": null,
+ "suggested_source": {
+  "id": "src-mapywig-rkka-100k",
+  "kind": "map",
+  "title": "Карта РККА 1:100 000, O-36-142 (Погорелое Городище), 1935",
+  "derivative_path": "docs/sources/1935_Карты РККА 1 к 100 000 — Ржев и запад (WIG Archive).md",
+  "files": [
+   {
+    "path": "Хобби/365сд/Входящие для разбора/RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg",
+    "sha256": "e391131f9e9783088c5ab36ebf05e6a6ff99ae702be336256afcd9d33b655a90",
+    "role": "original"
+   }
+  ],
+  "received": "2026-12-02",
+  "note": null
+ },
+ "ready": false
+}

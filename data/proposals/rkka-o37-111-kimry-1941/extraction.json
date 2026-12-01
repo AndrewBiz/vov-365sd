@@ -1,0 +1,44 @@
+{
+ "slug": "rkka-o37-111-kimry-1941",
+ "core_version": "1.11.0",
+ "kind": "map",
+ "from_vault": true,
+ "digests": [
+  "ab503a96b95aba0dfa84d2e34ed9416ad25c939d76fe6ae913d76e43069235f9"
+ ],
+ "files": [
+  {
+   "name": "O-37-111_(KIMRY)_VII.1941_McM92575.jpg",
+   "bytes": 23948512,
+   "sha256": "ab503a96b95aba0dfa84d2e34ed9416ad25c939d76fe6ae913d76e43069235f9",
+   "format": "jpeg",
+   "width": 9086,
+   "height": 11744,
+   "path": "Хобби/365сд/Входящие для разбора/O-37-111_(KIMRY)_VII.1941_McM92575.jpg",
+   "ocr": {
+    "skipped": "по флагу --no-ocr: рукописный материал, расшифровка вне проекта"
+   }
+  }
+ ],
+ "duplicates": [],
+ "warnings": [
+  "дата документа не заполнена в манифесте"
+ ],
+ "suggested_document": null,
+ "suggested_source": {
+  "id": "src-mapywig-rkka-100k",
+  "kind": "map",
+  "title": "Карта РККА 1:100 000, O-37-111 (Кимры), VII.1941",
+  "derivative_path": "docs/sources/1935_Карты РККА 1 к 100 000 — Ржев и запад (WIG Archive).md",
+  "files": [
+   {
+    "path": "Хобби/365сд/Входящие для разбора/O-37-111_(KIMRY)_VII.1941_McM92575.jpg",
+    "sha256": "ab503a96b95aba0dfa84d2e34ed9416ad25c939d76fe6ae913d76e43069235f9",
+    "role": "original"
+   }
+  ],
+  "received": "2026-12-02",
+  "note": null
+ },
+ "ready": false
+}

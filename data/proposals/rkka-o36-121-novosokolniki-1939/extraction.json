@@ -1,0 +1,44 @@
+{
+ "slug": "rkka-o36-121-novosokolniki-1939",
+ "core_version": "1.11.0",
+ "kind": "map",
+ "from_vault": true,
+ "digests": [
+  "f8edceb011214f81447a9efa40d0df2b6ead67b89243ae7f489f647656ae1592"
+ ],
+ "files": [
+  {
+   "name": "RKKA100_O-36-121_Novosokol`niki_1939_greif.jpg",
+   "bytes": 17947780,
+   "sha256": "f8edceb011214f81447a9efa40d0df2b6ead67b89243ae7f489f647656ae1592",
+   "format": "jpeg",
+   "width": 4152,
+   "height": 5991,
+   "path": "Хобби/365сд/Входящие для разбора/RKKA100_O-36-121_Novosokol`niki_1939_greif.jpg",
+   "ocr": {
+    "skipped": "по флагу --no-ocr: рукописный материал, расшифровка вне проекта"
+   }
+  }
+ ],
+ "duplicates": [],
+ "warnings": [
+  "дата документа не заполнена в манифесте"
+ ],
+ "suggested_document": null,
+ "suggested_source": {
+  "id": "src-mapywig-rkka-100k",
+  "kind": "map",
+  "title": "Карта РККА 1:100 000, O-36-121 (Новосокольники), 1939",
+  "derivative_path": "docs/sources/1935_Карты РККА 1 к 100 000 — Ржев и запад (WIG Archive).md",
+  "files": [
+   {
+    "path": "Хобби/365сд/Входящие для разбора/RKKA100_O-36-121_Novosokol`niki_1939_greif.jpg",
+    "sha256": "f8edceb011214f81447a9efa40d0df2b6ead67b89243ae7f489f647656ae1592",
+    "role": "original"
+   }
+  ],
+  "received": "2026-12-02",
+  "note": null
+ },
+ "ready": false
+}

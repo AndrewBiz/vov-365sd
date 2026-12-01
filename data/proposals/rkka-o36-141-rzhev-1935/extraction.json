@@ -1,0 +1,44 @@
+{
+ "slug": "rkka-o36-141-rzhev-1935",
+ "core_version": "1.11.0",
+ "kind": "map",
+ "from_vault": true,
+ "digests": [
+  "d97de6e7b6410a863644b8c813f32e3e96d979c545c6508058cc66cd5804e1ff"
+ ],
+ "files": [
+  {
+   "name": "RKKA100_O-36-141_Rzhev_1935_greif.jpg",
+   "bytes": 9592671,
+   "sha256": "d97de6e7b6410a863644b8c813f32e3e96d979c545c6508058cc66cd5804e1ff",
+   "format": "jpeg",
+   "width": 4843,
+   "height": 7262,
+   "path": "Хобби/365сд/Входящие для разбора/RKKA100_O-36-141_Rzhev_1935_greif.jpg",
+   "ocr": {
+    "skipped": "по флагу --no-ocr: рукописный материал, расшифровка вне проекта"
+   }
+  }
+ ],
+ "duplicates": [],
+ "warnings": [
+  "дата документа не заполнена в манифесте"
+ ],
+ "suggested_document": null,
+ "suggested_source": {
+  "id": "src-mapywig-rkka-100k",
+  "kind": "map",
+  "title": "Карта РККА 1:100 000, O-36-141 (Ржев), 1935",
+  "derivative_path": "docs/sources/1935_Карты РККА 1 к 100 000 — Ржев и запад (WIG Archive).md",
+  "files": [
+   {
+    "path": "Хобби/365сд/Входящие для разбора/RKKA100_O-36-141_Rzhev_1935_greif.jpg",
+    "sha256": "d97de6e7b6410a863644b8c813f32e3e96d979c545c6508058cc66cd5804e1ff",
+    "role": "original"
+   }
+  ],
+  "received": "2026-12-02",
+  "note": null
+ },
+ "ready": false
+}

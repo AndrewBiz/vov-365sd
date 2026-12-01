@@ -1,0 +1,15 @@
+slug: map-rshew-west
+kind: map
+title: 'Немецкая карта 1:100 000, O-36-XVIII West (Ржев), XII.1942'
+source_id: src-mapywig-100k
+source_id_new: src-mapywig-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/Russland_100K_O-36-XVIII-West_Rshew_XII.1942_uniberk_C061954712.jpg
+  sha256: 6281a876acc8887cde30900a304680774098d3d9710172a17cc0537662498228
+  role: original
+original_location: Карты 1:100 000 — немецкие 1942
+derivative_path: 'docs/sources/1942-06-25_Немецкие карты 1 к 100 000 — Клин и Ржев (WIG Archive).md'
+expectations: ''

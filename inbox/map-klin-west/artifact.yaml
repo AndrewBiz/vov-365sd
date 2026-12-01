@@ -1,0 +1,16 @@
+slug: map-klin-west
+kind: map
+title: Немецкая карта 1:100 000, O-37-XVI West (Клин), VI.1942
+source_id: src-mapywig-100k
+source_id_new: src-mapywig-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/Russland_100K_O-37-XVI-West_Klin_VI.1942_uniberk_C061954767.jpg
+  sha256: a083bd32a4f0858d6f696d03821cd02a24d4b2691f48a0e2fed4c2aefa7b555c
+  role: null
+original_location: Карты 1:100 000 — немецкие 1942
+derivative_path: docs/sources/1942-06-25_Немецкие карты 1 к 100 000 — Клин и Ржев
+  (WIG Archive).md
+expectations: ''
