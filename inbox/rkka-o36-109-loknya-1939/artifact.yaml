@@ -1,0 +1,15 @@
+slug: rkka-o36-109-loknya-1939
+kind: map
+title: Карта РККА 1:100 000, O-36-109 (Локня), 1939
+source_id: src-mapywig-rkka-100k
+source_id_new: src-mapywig-rkka-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/RKKA100_O-36-109_Loknya_1939_greif.jpg
+  sha256: 4e7e8835bc23dde862b0106933391257f4ac7a4540fcf67fca68ca32a57e193c
+  role: null
+original_location: Карты 1:100 000 — РККА (1934–1941)
+derivative_path: docs/sources/1935_Карты РККА 1 к 100 000 — Ржев и запад (WIG Archive).md
+expectations: ''

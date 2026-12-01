@@ -1,0 +1,15 @@
+slug: rkka-o36-143-1934
+kind: map
+title: Карта РККА 1:100 000, O-36-143, VIII.1934
+source_id: src-mapywig-rkka-100k
+source_id_new: src-mapywig-rkka-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/O-36-143_VIII.1934_McM92570.jpg
+  sha256: 602869766ae497fe7966bad2fdc3c306174e5a7b72097e65d16ead0ffb8012a3
+  role: null
+original_location: Карты 1:100 000 — РККА (1934–1941)
+derivative_path: docs/sources/1935_Карты РККА 1 к 100 000 — Ржев и запад (WIG Archive).md
+expectations: ''

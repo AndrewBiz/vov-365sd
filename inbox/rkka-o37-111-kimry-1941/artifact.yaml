@@ -1,0 +1,15 @@
+slug: rkka-o37-111-kimry-1941
+kind: map
+title: Карта РККА 1:100 000, O-37-111 (Кимры), VII.1941
+source_id: src-mapywig-rkka-100k
+source_id_new: src-mapywig-rkka-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/O-37-111_(KIMRY)_VII.1941_McM92575.jpg
+  sha256: ab503a96b95aba0dfa84d2e34ed9416ad25c939d76fe6ae913d76e43069235f9
+  role: null
+original_location: Карты 1:100 000 — РККА (1934–1941)
+derivative_path: docs/sources/1935_Карты РККА 1 к 100 000 — Ржев и запад (WIG Archive).md
+expectations: ''

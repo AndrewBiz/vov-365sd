@@ -1,0 +1,44 @@
+{
+ "slug": "map-jeljzy-ost",
+ "core_version": "1.11.0",
+ "kind": "map",
+ "from_vault": true,
+ "digests": [
+  "47cd6b21000ec8a3e21e6a8146288862b22efa750e12bc134d25fde869a968b3"
+ ],
+ "files": [
+  {
+   "name": "Russland_100K_O-36-XVII-Ost_Jeljzy_II.1941_uniberk_C061954688.jpg",
+   "bytes": 12658167,
+   "sha256": "47cd6b21000ec8a3e21e6a8146288862b22efa750e12bc134d25fde869a968b3",
+   "format": "jpeg",
+   "width": 10235,
+   "height": 11408,
+   "path": "Хобби/365сд/Входящие для разбора/Russland_100K_O-36-XVII-Ost_Jeljzy_II.1941_uniberk_C061954688.jpg",
+   "ocr": {
+    "skipped": "по флагу --no-ocr: рукописный материал, расшифровка вне проекта"
+   }
+  }
+ ],
+ "duplicates": [],
+ "warnings": [
+  "дата документа не заполнена в манифесте"
+ ],
+ "suggested_document": null,
+ "suggested_source": {
+  "id": "src-mapywig-100k",
+  "kind": "map",
+  "title": "Немецкая карта 1:100 000, O-36-XVII Ost (Ельцы), II.1941",
+  "derivative_path": "docs/sources/1942-06-25_Немецкие карты 1 к 100 000 — Клин и Ржев (WIG Archive).md",
+  "files": [
+   {
+    "path": "Хобби/365сд/Входящие для разбора/Russland_100K_O-36-XVII-Ost_Jeljzy_II.1941_uniberk_C061954688.jpg",
+    "sha256": "47cd6b21000ec8a3e21e6a8146288862b22efa750e12bc134d25fde869a968b3",
+    "role": "original"
+   }
+  ],
+  "received": "2026-12-02",
+  "note": null
+ },
+ "ready": false
+}

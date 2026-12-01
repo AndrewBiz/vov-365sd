@@ -1,0 +1,16 @@
+slug: map-jeljzy-west
+kind: map
+title: Немецкая карта 1:100 000, O-36-XVII West (Ельцы), II.1941
+source_id: src-mapywig-100k
+source_id_new: src-mapywig-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/Russland_100K_O-36-XVII-West_Jeljzy_II.1941_uniberk_C061954697.jpg
+  sha256: 0e5e6ba27a650d851c9c484d56ff110575d29bbf37ad61e1baaaf34e697a7aac
+  role: null
+original_location: Карты 1:100 000 — немецкие 1942
+derivative_path: docs/sources/1942-06-25_Немецкие карты 1 к 100 000 — Клин и Ржев
+  (WIG Archive).md
+expectations: ''

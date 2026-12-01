@@ -1,0 +1,15 @@
+slug: rkka-o36-141-rzhev-1935
+kind: map
+title: Карта РККА 1:100 000, O-36-141 (Ржев), 1935
+source_id: src-mapywig-rkka-100k
+source_id_new: src-mapywig-rkka-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/RKKA100_O-36-141_Rzhev_1935_greif.jpg
+  sha256: d97de6e7b6410a863644b8c813f32e3e96d979c545c6508058cc66cd5804e1ff
+  role: null
+original_location: Карты 1:100 000 — РККА (1934–1941)
+derivative_path: docs/sources/1935_Карты РККА 1 к 100 000 — Ржев и запад (WIG Archive).md
+expectations: ''

@@ -1,0 +1,16 @@
+slug: map-ghask
+kind: map
+title: Немецкая карта 1:100 000, N-36-III Ost (Гжатск), VI.1942
+source_id: src-mapywig-100k
+source_id_new: src-mapywig-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/Russland_100K_N-36-III-Ost_Ghask_VI.1942_uniberk_C048443875.jpg
+  sha256: bdff5836b00b0ea3b40c7be8262ebb67d4dd9b5ebe3ea1259ae4f1f7abfd43bb
+  role: null
+original_location: Карты 1:100 000 — немецкие 1942
+derivative_path: docs/sources/1942-06-25_Немецкие карты 1 к 100 000 — Клин и Ржев
+  (WIG Archive).md
+expectations: ''

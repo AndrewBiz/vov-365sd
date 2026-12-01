@@ -1,0 +1,16 @@
+slug: map-jeljzy-ost
+kind: map
+title: Немецкая карта 1:100 000, O-36-XVII Ost (Ельцы), II.1941
+source_id: src-mapywig-100k
+source_id_new: src-mapywig-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/Russland_100K_O-36-XVII-Ost_Jeljzy_II.1941_uniberk_C061954688.jpg
+  sha256: 47cd6b21000ec8a3e21e6a8146288862b22efa750e12bc134d25fde869a968b3
+  role: null
+original_location: Карты 1:100 000 — немецкие 1942
+derivative_path: docs/sources/1942-06-25_Немецкие карты 1 к 100 000 — Клин и Ржев
+  (WIG Archive).md
+expectations: ''

@@ -1,0 +1,15 @@
+slug: rkka-o36-142-pogoreloe-1935
+kind: map
+title: Карта РККА 1:100 000, O-36-142 (Погорелое Городище), 1935
+source_id: src-mapywig-rkka-100k
+source_id_new: src-mapywig-rkka-100k
+received: '2026-12-02'
+from_vault: true
+vault: /home/anb/Documents/Obsidian Vault
+files:
+- path: Хобби/365сд/Входящие для разбора/RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg
+  sha256: e391131f9e9783088c5ab36ebf05e6a6ff99ae702be336256afcd9d33b655a90
+  role: null
+original_location: Карты 1:100 000 — РККА (1934–1941)
+derivative_path: docs/sources/1935_Карты РККА 1 к 100 000 — Ржев и запад (WIG Archive).md
+expectations: ''
