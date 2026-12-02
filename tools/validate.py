@@ -399,6 +399,36 @@ def _iter_coords(geometry: dict) -> list[tuple[float, float]]:
     return []
 
 
+DATE_PART_RE = re.compile(r"^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$")
+
+
+def check_map_file_dates(ds: Dataset, errors: list[str]) -> None:
+    """У файла карты дата издания обязательна: она не должна жить только в имени файла."""
+    kinds = ds.registry_types.get("date_kinds", {})
+    for source in ds.sources["sources"]:
+        if source.get("kind") not in {"map", "historical-map"}:
+            continue
+        for index, entry in enumerate(source.get("files") or []):
+            where = f"data/sources.json:{source['id']}/files[{index}] ({entry.get('path', '').split('/')[-1]})"
+            value = entry.get("date")
+            if not value:
+                errors.append(f"{where}: у файла карты нет даты издания (date)")
+                continue
+            if not DATE_PART_RE.match(str(value)):
+                errors.append(f"{where}: дата '{value}' не в формате 1942 / 1942-06 / 1942-06-25")
+            else:
+                parts = [int(part) for part in str(value).split("-")]
+                try:
+                    date(parts[0], parts[1] if len(parts) > 1 else 1, parts[2] if len(parts) > 2 else 1)
+                except ValueError:
+                    errors.append(f"{where}: дата '{value}' не существует")
+            if entry.get("date_kind") not in kinds:
+                errors.append(f"{where}: date_kind '{entry.get('date_kind')}' не из реестра date_kinds")
+            situation = entry.get("situation_date")
+            if situation and not DATE_PART_RE.match(str(situation)):
+                errors.append(f"{where}: situation_date '{situation}' не в формате")
+
+
 def check_positions(ds: Dataset, errors: list[str]) -> None:
     """Положения частей: наблюдённые состояния, без расчётных точек."""
     units = ds.unit_ids()
@@ -1044,6 +1074,7 @@ def run(root: str, vault: str | None = None, deep: bool = False) -> list[str]:
     check_events(ds, errors)
     check_front_lines(ds, errors)
     check_positions(ds, errors)
+    check_map_file_dates(ds, errors)
     check_front_line_against_events(ds)
     return errors
 

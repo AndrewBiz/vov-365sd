@@ -971,6 +971,73 @@ class TestTrajectories(unittest.TestCase):
         self.assertTrue(any("разрыв" in w for w in warnings), warnings)
 
 
+class TestMapFileDates(DatasetCase):
+    """Дата листа карты: обязательна, в правильном формате, с видом даты."""
+
+    def _map_source(self, **file_overrides) -> dict:
+        entry = {"path": "Хобби/365сд/Исходники/Карты/лист.jpg", "sha256": "0" * 64,
+                 "role": "original", "date": "1942-06", "date_kind": "publication"}
+        entry.update(file_overrides)
+        return {"sources": [{"id": "src-maps-test", "kind": "map", "title": "Карты теста",
+                             "derivative_path": "docs/sources/тест.md", "received": "2026-12-02",
+                             "files": [entry]}]}
+
+    def test_date_present(self) -> None:
+        self.save("data/sources.json", self._map_source())
+        date_errors = [e for e in self.errors() if "дат" in e.lower()]
+        self.assertEqual(date_errors, [], "дата в правильном формате не должна давать замечаний")
+
+    def test_missing_date(self) -> None:
+        data = self._map_source()
+        data["sources"][0]["files"][0].pop("date")
+        self.save("data/sources.json", data)
+        self.assert_error("нет даты издания")
+
+    def test_bad_date_format(self) -> None:
+        self.save("data/sources.json", self._map_source(date="06.1942"))
+        self.assert_error("не в формате")
+
+    def test_nonexistent_date(self) -> None:
+        self.save("data/sources.json", self._map_source(date="1942-13"))
+        self.assert_error("не в формате")
+
+    def test_bad_date_kind(self) -> None:
+        self.save("data/sources.json", self._map_source(date_kind="издание"))
+        self.assert_error("date_kind")
+
+    def test_situation_date_checked(self) -> None:
+        self.save("data/sources.json", self._map_source(situation_date="декабрь 1941"))
+        self.assert_error("situation_date")
+
+
+class TestIntakeDates(unittest.TestCase):
+    """Разбор даты листа: точность кодируется длиной строки."""
+
+    def setUp(self) -> None:
+        sys.path.insert(0, os.path.join(REPO, "tools"))
+        import intake
+        self.intake = intake
+
+    def test_year(self) -> None:
+        self.assertEqual(self.intake.date_bounds("1935"),
+                         {"from": "1935-01-01", "to": "1935-12-31", "precision": "year"})
+
+    def test_month(self) -> None:
+        self.assertEqual(self.intake.date_bounds("1942-06"),
+                         {"from": "1942-06-01", "to": "1942-06-30", "precision": "month"})
+
+    def test_december_ends_correctly(self) -> None:
+        self.assertEqual(self.intake.date_bounds("1942-12")["to"], "1942-12-31")
+
+    def test_day(self) -> None:
+        self.assertEqual(self.intake.date_bounds("1942-06-25"),
+                         {"from": "1942-06-25", "to": "1942-06-25", "precision": "day"})
+
+    def test_garbage(self) -> None:
+        with self.assertRaises(Exception):
+            self.intake.date_bounds("июнь 1942")
+
+
 class TestResearcherTasks(unittest.TestCase):
     """Обратный канал: задачи из пробелов данных, идемпотентность, закрытие по файлу."""
 

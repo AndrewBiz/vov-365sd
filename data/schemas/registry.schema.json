@@ -255,6 +255,13 @@
         "type": "string",
         "minLength": 3
       }
+    },
+    "date_kinds": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 3
+      }
     }
   },
   "additionalProperties": false
