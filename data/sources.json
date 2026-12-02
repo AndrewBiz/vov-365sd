@@ -384,57 +384,79 @@
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XVIII-Ost_Rshew_IX.1942.jpg",
           "sha256": "c9a80ba9d339e77a5814a111f973837a6873b33514e174258341590aa311cbf2",
-          "role": "original"
+          "role": "original",
+          "date": "1942-09",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-37-XVI-Ost_Klin_VI.1942.jpg",
           "sha256": "c04df961c05affd80553cd401769442eb69d14545eee9a598536d76d96099dac",
-          "role": "original"
+          "role": "original",
+          "date": "1942-06",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XVIII-West_Rshew_XII.1942_uniberk_C061954712.jpg",
           "sha256": "6281a876acc8887cde30900a304680774098d3d9710172a17cc0537662498228",
-          "role": "original"
+          "role": "original",
+          "date": "1942-12",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-37-XVI-West_Klin_VI.1942_uniberk_C061954767.jpg",
           "sha256": "a083bd32a4f0858d6f696d03821cd02a24d4b2691f48a0e2fed4c2aefa7b555c",
-          "role": "original"
+          "role": "original",
+          "date": "1942-06",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XV-West_Torshok_VI.1942_uniberk_C061954651.jpg",
           "sha256": "80ed96957100cf303a2d0cbd99915f26c9ec3942fb85d2039eb288638abcaf76",
-          "role": "original"
+          "role": "original",
+          "date": "1942-06",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-West_Ssytschewka_X.1942_uniberk_C061953815.jpg",
           "sha256": "83960bdc91c3556a7d31a64c00c4b9b7af90c21c2520f5e15df64e845c0063fb",
-          "role": "original"
+          "role": "original",
+          "date": "1942-10",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-Ost_Ghask_VI.1942_uniberk_C048443875.jpg",
           "sha256": "bdff5836b00b0ea3b40c7be8262ebb67d4dd9b5ebe3ea1259ae4f1f7abfd43bb",
-          "role": "original"
+          "role": "original",
+          "date": "1942-06",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-37-XIII-West_Kimry_V.1942_uniberk_C061954749.jpg",
           "sha256": "42a54c7bcaa9fe2a26e324d7e2f21dd5f68df3fe96e5143982d24a6476b581eb",
-          "role": "original"
+          "role": "original",
+          "date": "1942-05",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-37-I-Ost_Moskau_XII.1942_uniberk_C061954411.jpg",
           "sha256": "35d74dc39e00b48e7b1e2ff962d3770f2e1d01966f9a1ffe4327c452bf60349b",
-          "role": "original"
+          "role": "original",
+          "date": "1942-12",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XVII-West_Jeljzy_II.1941_uniberk_C061954697.jpg",
           "sha256": "0e5e6ba27a650d851c9c484d56ff110575d29bbf37ad61e1baaaf34e697a7aac",
-          "role": "original"
+          "role": "original",
+          "date": "1941-02",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XVII-Ost_Jeljzy_II.1941_uniberk_C061954688.jpg",
           "sha256": "47cd6b21000ec8a3e21e6a8146288862b22efa750e12bc134d25fde869a968b3",
-          "role": "original"
+          "role": "original",
+          "date": "1941-02",
+          "date_kind": "publication"
         }
       ],
       "received": "2026-11-27",
@@ -449,37 +471,51 @@
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-141_Rzhev_1935_greif.jpg",
           "sha256": "d97de6e7b6410a863644b8c813f32e3e96d979c545c6508058cc66cd5804e1ff",
-          "role": "original"
+          "role": "original",
+          "date": "1935",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg",
           "sha256": "e391131f9e9783088c5ab36ebf05e6a6ff99ae702be336256afcd9d33b655a90",
-          "role": "original"
+          "role": "original",
+          "date": "1935",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/O-36-143_VIII.1934_McM92570.jpg",
           "sha256": "602869766ae497fe7966bad2fdc3c306174e5a7b72097e65d16ead0ffb8012a3",
-          "role": "original"
+          "role": "original",
+          "date": "1934-08",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-133_St._Opuxliki_1939_greif.jpg",
           "sha256": "c14f3a3f2a90937d0ca2559a27de1e75eabf95b1367c5ce0c1ca2b1547b51f9a",
-          "role": "original"
+          "role": "original",
+          "date": "1939",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-121_Novosokol`niki_1939_greif.jpg",
           "sha256": "f8edceb011214f81447a9efa40d0df2b6ead67b89243ae7f489f647656ae1592",
-          "role": "original"
+          "role": "original",
+          "date": "1939",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-109_Loknya_1939_greif.jpg",
           "sha256": "4e7e8835bc23dde862b0106933391257f4ac7a4540fcf67fca68ca32a57e193c",
-          "role": "original"
+          "role": "original",
+          "date": "1939",
+          "date_kind": "publication"
         },
         {
           "path": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/O-37-111_(KIMRY)_VII.1941_McM92575.jpg",
           "sha256": "ab503a96b95aba0dfa84d2e34ed9416ad25c939d76fe6ae913d76e43069235f9",
-          "role": "original"
+          "role": "original",
+          "date": "1941-07",
+          "date_kind": "publication"
         }
       ],
       "received": "2026-12-02",

@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import os
@@ -473,6 +474,28 @@ def cmd_inbox(args) -> int:
     return 0
 
 
+def date_bounds(value: str) -> dict:
+    """Границы и точность для даты вида 1942, 1942-06, 1942-06-25."""
+    text = str(value).strip()
+    parts = text.split("-")
+    if len(parts) == 1 and len(parts[0]) == 4:
+        start = dt.date(int(parts[0]), 1, 1)
+        end = dt.date(int(parts[0]), 12, 31)
+        precision = "year"
+    elif len(parts) == 2:
+        year, month = int(parts[0]), int(parts[1])
+        start = dt.date(year, month, 1)
+        end = (dt.date(year + (month == 12), month % 12 + 1, 1) - dt.timedelta(days=1))
+        precision = "month"
+    elif len(parts) == 3:
+        start = dt.date(int(parts[0]), int(parts[1]), int(parts[2]))
+        end = start
+        precision = "day"
+    else:
+        raise IntakeError(f"непонятная дата: {value} (нужно 1942, 1942-06 или 1942-06-25)")
+    return {"from": start.isoformat(), "to": end.isoformat(), "precision": precision}
+
+
 def cmd_adopt(args) -> int:
     """Завести артефакт по файлу из хранилища — без копирования в репозиторий."""
     root = pathlib.Path(args.root)
@@ -507,6 +530,11 @@ def cmd_adopt(args) -> int:
         "derivative_path": args.derivative,
         "expectations": args.comment or "",
     }
+    if getattr(args, "date", None):
+        manifest["date"] = date_bounds(args.date)
+        manifest["date_kind"] = args.date_kind or "publication"
+    if getattr(args, "situation_date", None):
+        manifest["situation_date"] = args.situation_date
     manifest_path(root, slug).write_text(
         _yaml().safe_dump(manifest, allow_unicode=True, sort_keys=False), encoding="utf-8")
     journal_append(root, slug, "drop", "new", files=[rel], from_vault=True)
@@ -705,8 +733,17 @@ def apply_source(root: pathlib.Path, args, slug: str, manifest: dict, proposal: 
             continue
         if sha256(src_file) != item["sha256"]:
             raise IntakeError(f"sha256 файла {rel} не совпал с манифестом — разбор устарел, повтори scan")
-        entries.append({"path": target_rel, "sha256": item["sha256"],
-                        "role": item.get("role") or "original"})
+        entry = {"path": target_rel, "sha256": item["sha256"],
+                 "role": item.get("role") or "original"}
+        manifest_date = (manifest.get("date") or {}).get("from")
+        if manifest_date:
+            entry["date"] = str(manifest_date)[:10] if manifest["date"].get("precision") == "day" \
+                else str(manifest_date)[:7] if manifest["date"].get("precision") == "month" \
+                else str(manifest_date)[:4]
+            entry["date_kind"] = manifest.get("date_kind") or "publication"
+            if manifest.get("situation_date"):
+                entry["situation_date"] = manifest["situation_date"]
+        entries.append(entry)
         moved.append((src_file, vault / target_rel))
 
     if existing is not None:
@@ -878,6 +915,10 @@ def main(argv: list[str] | None = None) -> int:
     adopt.add_argument("--vault", default=None)
     adopt.add_argument("--path", default=None, help="папка входящих в хранилище")
     adopt.add_argument("--received", default=dt.date.today().isoformat())
+    adopt.add_argument("--date", help="дата документа или листа: 1942, 1942-06, 1942-06-25")
+    adopt.add_argument("--date-kind", choices=("publication", "survey", "situation"),
+                       default="publication", help="что означает дата (по умолчанию — издание)")
+    adopt.add_argument("--situation-date", help="дата обстановки, если она не совпадает с изданием")
     adopt.add_argument("--force", action="store_true")
     adopt.set_defaults(func=cmd_adopt)
 
