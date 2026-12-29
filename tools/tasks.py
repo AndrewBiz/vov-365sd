@@ -335,11 +335,104 @@ def position_from_sheet(pos: dict, source_id: str, file_path: str, files_in_sour
     return any(candidate and candidate in locator for candidate in candidates)
 
 
+def front_lines(root: pathlib.Path) -> list[dict]:
+    lines: list[dict] = []
+    for path in sorted((root / "data/front_lines").glob("*.json")):
+        lines.extend(load(path).get("front_lines") or [])
+    return lines
+
+
+def manifest_sheets(root: pathlib.Path, source: dict) -> list[dict]:
+    cache_path = source.get("cache_path")
+    if not cache_path:
+        return []
+    path = root / cache_path / "manifest.json"
+    if not path.exists():
+        return []
+    return load(path).get("sheets") or []
+
+
+def front_line_task(source: dict, sheet: dict, today: str) -> dict:
+    page = str(sheet.get("page") or "sheet")
+    file_name = sheet.get("file") or ""
+    date = str(sheet.get("date") or "")
+    tid = f"task-front-line-{slug(page)}"
+    out = f"{INBOX}/front-line-{slug(page)}.pixels.json"
+    priority = "high" if date in {"1941-11-28", "1941-12-06"} else "normal"
+    body = f"""# Оцифровать линию фронта на {date}
+
+## Зачем
+
+Линия фронта на {date} снята с листа атласа Lage Ost, но в датасете её нет: пока лист
+не обведён, слой `front_lines` пуст, а события дивизии не с чем сверить по месту. Без
+этой линии нельзя собрать кадры фронта за ноябрь — начало декабря 1941 года.
+
+## Что именно
+
+- Лист: `{file_name}` (страница `{page}`)
+- Источник: `{source['id']}` — {source.get('title', '')}
+- Дата обстановки: **{date}** — дата линии обязана совпадать с датой листа.
+- Масштаб 1:1 000 000: точность линии ±5–10 км, в данных `accuracy_km: 10`,
+  `accuracy_level: sheet-1m`. Более точную линию по этому листу не получить.
+- Обвести **80–150 точек** вдоль линии фронта в полосе Клин — Калинин — Ржев
+  (или по всей видимой линии, если лист это позволяет): ровно, без «сшивания» с чужими
+  схемами, только по самому листу.
+
+## Чем и как
+
+`tools/trace_front_line.html`, затем `tools/front_line_trace.py`.
+
+1. Открыть скан листа из хранилища: `Хобби/365сд/Исходники/Lage Ost — атлас Генштаба (LOC)/{file_name}`.
+2. Откалибровать лист по 3–6 городам (координаты есть в `data/places.json`; для листа
+   `ca000124` калибровка уже лежит в `data/calibration/lage-ost-ca000124.json` — её можно
+   загрузить в инструменте кнопкой «загрузить JSON»).
+3. Обвести линию фронта в `trace_front_line.html` и выгрузить пиксели (`front-line-pixels.json`).
+4. Положить выгрузку во входящие под именем из раздела ниже — движок переведёт её в
+   `data/front_lines/1941.json` командой `front_line_trace.py`.
+
+## Что ждём во входящих
+
+`{out}` — выгрузка обводки линии (`pixels` + `calibration_points` из `trace_front_line.html`).
+
+Положить в `{INBOX}`.
+
+## Когда закрыто
+
+- в `data/front_lines/1941.json` есть линия `fl-{date}` с провенансом на лист `{page}`;
+- `python3 tools/validate.py` и `python3 tools/build.py --check` зелёные.
+
+Если линия на листе не читается или лист обрезан — написать об этом в задаче и не
+подставлять координаты по памяти: тогда нужен другой экземпляр листа, это отдельная задача.
+"""
+    return {
+        "id": tid, "kind": "trace-front-line", "status": "open", "priority": priority,
+        "created": today,
+        "about": {"source_id": source["id"], "page": page, "file": file_name, "date": date},
+        "tool": "trace_front_line.html", "estimate_min": 90, "depends_on": [],
+        "expects": [{"path": out, "why": "выгрузка обводки линии фронта", "required": True}],
+        "done_when": [f"в data/front_lines/1941.json есть линия fl-{date} с провенансом на лист {page}",
+                      "validate и build --check зелёные"],
+        "body": body,
+    }
+
+
+def line_covers_sheet(line: dict, source_id: str, sheet_date: str, page: str) -> bool:
+    prov = line.get("provenance") or {}
+    locator = prov.get("locator") or {}
+    if prov.get("source_id") != source_id:
+        return False
+    if locator.get("sheet") == page or locator.get("sheet_date") == sheet_date:
+        return True
+    value = (line.get("date") or {}).get("value") or {}
+    return value.get("from") == sheet_date and value.get("to") == sheet_date
+
+
 def generate(root: pathlib.Path, today: str) -> list[dict]:
     sources = {s["id"]: s for s in load(root / "data/sources.json")["sources"]}
     places = {p["id"]: p for p in load(root / "data/places.json")["places"]}
     positions, events = positions_and_events(root)
     calibration = calibration_state(root)
+    lines = front_lines(root)
 
     wanted_places: dict[str, set[str]] = {}
     for pos in positions:
@@ -368,6 +461,18 @@ def generate(root: pathlib.Path, today: str) -> list[dict]:
             task = georef_task(source, file_entry, priority, today)
             tasks.append(task)
             georef_ids[file_entry["path"]] = task["id"]
+
+    for source_id, source in sorted(sources.items()):
+        if source.get("kind") != "historical-map":
+            continue
+        for sheet in manifest_sheets(root, source):
+            page = str(sheet.get("page") or "")
+            date = str(sheet.get("date") or "")
+            if not page or not date:
+                continue
+            if any(line_covers_sheet(line, source_id, date, page) for line in lines):
+                continue
+            tasks.append(front_line_task(source, sheet, today))
 
     missing = sorted(pid for pid in wanted_places
                      if pid in places and places[pid].get("state") == "unfound")
