@@ -1170,7 +1170,9 @@ class TestResearcherTasks(unittest.TestCase):
         task = trace[0]
         self.assertEqual(task["id"], "task-trace-maps-o-37-xvi-ost-klin-vi-1942")
         self.assertEqual(task["tool"], "trace_front_line.html")
-        self.assertIn("positions-klin-vi-1942.json", task["expects"][0]["path"])
+        self.assertEqual(os.path.basename(task["expects"][0]["path"]),
+                         "Russland_100K_O-37-XVI-Ost_Klin_VI.1942.positions.json")
+        self.assertTrue(task["expects"][0]["path"].startswith("Хобби/365сд/Входящие для разбора/"))
         self.assertIn("## Когда закрыто", task["_body"])
         self.assertEqual(self.tasks.check(self.root), 0)
         self._sync()
@@ -1200,10 +1202,12 @@ class TestResearcherTasks(unittest.TestCase):
         sources_path.write_text(self.json.dumps(sources, ensure_ascii=False), encoding="utf-8")
         cache = self.root / "data/cache/hist"
         cache.mkdir(parents=True)
-        (cache / "manifest.json").write_text(self.json.dumps({"sheets": [{
-            "date": "1941-12-06", "page": "ca000124",
-            "file": "Lage Ost 1941-12-06 (LOC gct00491 ca000124) pct75.jpg",
-        }]}, ensure_ascii=False), encoding="utf-8")
+        (cache / "manifest.json").write_text(self.json.dumps({
+            "vault_dir": "Хобби/365сд/Исходники/Lage Ost — атлас Генштаба (LOC)",
+            "sheets": [{
+                "date": "1941-12-06", "page": "ca000124",
+                "file": "Lage Ost 1941-12-06 (LOC gct00491 ca000124) pct75.jpg",
+            }]}, ensure_ascii=False), encoding="utf-8")
         (self.root / "data/front_lines").mkdir(parents=True)
         (self.root / "data/front_lines/1941.json").write_text(
             self.json.dumps({"front_lines": []}), encoding="utf-8")
@@ -1215,7 +1219,13 @@ class TestResearcherTasks(unittest.TestCase):
         self.assertEqual(task["id"], "task-front-line-ca000124")
         self.assertEqual(task["priority"], "high")
         self.assertEqual(task["about"]["date"], "1941-12-06")
-        self.assertIn("front-line-ca000124.pixels.json", task["expects"][0]["path"])
+        self.assertEqual(
+            os.path.basename(task["expects"][0]["path"]),
+            "Lage Ost 1941-12-06 (LOC gct00491 ca000124) pct75.pixels.json")
+        self.assertEqual(
+            task["about"]["file"],
+            "Хобби/365сд/Исходники/Lage Ost — атлас Генштаба (LOC)/"
+            "Lage Ost 1941-12-06 (LOC gct00491 ca000124) pct75.jpg")
 
         (self.root / "data/front_lines/1941.json").write_text(self.json.dumps({
             "front_lines": [{
@@ -1262,6 +1272,106 @@ class TestResearcherTasks(unittest.TestCase):
         code = self.tasks.close(self.root, georef["id"])
         self.assertEqual(code, 1)
         self.assertEqual(self.tasks.all_tasks(self.root)[georef["id"]]["status"], "open")
+
+    def _inbox(self) -> pathlib.Path:
+        return self.root / self.tasks.INBOX
+
+    def _put_inbox(self, rel: str, payload: str = "x") -> pathlib.Path:
+        path = self._inbox() / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(payload, encoding="utf-8")
+        return path
+
+    def _georef_task(self) -> dict:
+        return next(t for t in self.tasks.all_tasks(self.root).values()
+                    if t["kind"] == "georeference-sheet")
+
+    def test_georef_expected_names_match_source(self) -> None:
+        self._sync()
+        task = self._georef_task()
+        names = [os.path.basename(item["path"]) for item in task["expects"]]
+        self.assertEqual(names, [
+            "Russland_100K_O-37-XVI-Ost_Klin_VI.1942.points",
+            "Russland_100K_O-37-XVI-Ost_Klin_VI.1942.tif",
+        ])
+        for item in task["expects"]:
+            self.assertTrue(item["path"].startswith(self.tasks.INBOX + "/"))
+
+    def test_close_takes_files_from_inbox_root_and_moves_to_source(self) -> None:
+        from unittest import mock
+        self._sync()
+        task = self._georef_task()
+        for item in task["expects"]:
+            self._put_inbox(os.path.basename(item["path"]))
+        with mock.patch.object(self.tasks, "_dataset_errors", return_value=[]):
+            code = self.tasks.close(self.root, task["id"])
+        self.assertEqual(code, 0)
+        for item in task["expects"]:
+            name = os.path.basename(item["path"])
+            self.assertFalse((self._inbox() / name).exists())
+            self.assertTrue((self.root / "Исходники" / name).exists())
+        self.assertEqual(self.tasks.all_tasks(self.root)[task["id"]]["status"], "done")
+
+    def test_same_names_from_different_folders_use_subfolders(self) -> None:
+        from unittest import mock
+        sources_path = self.root / "data/sources.json"
+        sources = self.json.loads(sources_path.read_text(encoding="utf-8"))
+        sources["sources"][0]["files"] = [
+            {"path": "Исходники/Папка А/Лист.jpg", "sha256": "0" * 64, "role": "original"},
+            {"path": "Исходники/Папка Б/Лист.jpg", "sha256": "1" * 64, "role": "original"},
+        ]
+        sources_path.write_text(self.json.dumps(sources, ensure_ascii=False), encoding="utf-8")
+        self._sync()
+        georef = [t for t in self.tasks.all_tasks(self.root).values()
+                  if t["kind"] == "georeference-sheet"]
+        self.assertEqual(len(georef), 2)
+        self.assertEqual({os.path.basename(i["path"]) for t in georef for i in t["expects"]},
+                         {"Лист.points", "Лист.tif"})
+        for name in ("Лист.points", "Лист.tif"):
+            self._put_inbox(f"Папка А/{name}")
+            self._put_inbox(f"Папка Б/{name}")
+        with mock.patch.object(self.tasks, "_dataset_errors", return_value=[]):
+            for task in georef:
+                self.assertEqual(self.tasks.close(self.root, task["id"]), 0)
+        folder = os.path.basename(os.path.dirname(georef[0]["about"]["file"]))
+        other = os.path.basename(os.path.dirname(georef[1]["about"]["file"]))
+        self.assertTrue((self.root / "Исходники" / folder / "Лист.points").exists())
+        self.assertTrue((self.root / "Исходники" / other / "Лист.tif").exists())
+        self.assertFalse((self._inbox() / "Папка А").exists())
+        self.assertFalse((self._inbox() / "Папка Б").exists())
+
+    def test_ambiguous_same_name_is_refused(self) -> None:
+        sources_path = self.root / "data/sources.json"
+        sources = self.json.loads(sources_path.read_text(encoding="utf-8"))
+        sources["sources"][0]["files"] = [
+            {"path": "Исходники/Папка А/Лист.jpg", "sha256": "0" * 64, "role": "original"},
+            {"path": "Исходники/Папка Б/Лист.jpg", "sha256": "1" * 64, "role": "original"},
+        ]
+        sources_path.write_text(self.json.dumps(sources, ensure_ascii=False), encoding="utf-8")
+        self._sync()
+        task = next(t for t in self.tasks.all_tasks(self.root).values()
+                    if t["kind"] == "georeference-sheet")
+        self._put_inbox("непонятно/Лист.points")
+        self._put_inbox("другое/Лист.points")
+        found, missing, ambiguous = self.tasks.resolve_expected(
+            self.root, task, self.tasks.all_tasks(self.root))
+        self.assertEqual(found, [])
+        self.assertEqual([name for name, _ in ambiguous], ["Лист.points"])
+        self.assertEqual(len(ambiguous[0][1]), 2)
+        self.assertEqual([os.path.basename(m) for m in missing], ["Лист.tif"])
+        self.assertEqual(self.tasks.close(self.root, task["id"]), 1)
+
+    def test_wrong_name_does_not_close(self) -> None:
+        from unittest import mock
+        self._sync()
+        task = self._georef_task()
+        self._put_inbox("1939-greif.points")
+        self._put_inbox("1939-greif.tif")
+        with mock.patch.object(self.tasks, "_dataset_errors", return_value=[]):
+            code = self.tasks.close(self.root, task["id"])
+        self.assertEqual(code, 1)
+        self.assertEqual(self.tasks.all_tasks(self.root)[task["id"]]["status"], "open")
+        self.assertTrue((self._inbox() / "1939-greif.points").exists())
 
     def test_check_flags_missing_done_when(self) -> None:
         self._sync()
