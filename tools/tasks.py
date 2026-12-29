@@ -252,6 +252,89 @@ QGIS, привязанный лист из предыдущей задачи (`{
     }
 
 
+def trace_task(source: dict, file_entry: dict, today: str) -> dict:
+    key = sheet_key(file_entry["path"])
+    human = short_key(file_entry["path"])
+    tid = f"task-trace-{source['id'][4:]}-{key}"
+    fname = os.path.basename(file_entry["path"])
+    out = f"{INBOX}/positions-{human}.json"
+    priority = "high" if source["id"] == "src-mapywig-100k" and "Klin" in file_entry["path"] else "normal"
+    body = f"""# Обвести положения частей по привязанному листу
+
+## Зачем
+
+Лист привязан, но положений частей с него ещё нет: на карте видны полосы и подписи,
+а в датасете это по-прежнему пустота. Пока полосы не обведены, у частей нет геометрии
+на этот период — они не ложатся на карту и не строятся в анимацию.
+
+## Что именно
+
+- Лист: `{fname}`
+- Источник: `{source['id']}` — {source.get('title', '')}
+- Обводить **только то, что нанесено на лист**: полосы и рубежи — `sector`/`line`,
+  районы — `area`, КП — `cp`, стрелки и маршруты — `route`. Подпись с листа — дословно,
+  дату и время брать из подписи, без догадок.
+- Базис — `map`, точность — **250 м**, статус — `черновик`.
+- Для каждого положения нужны: `id`, `unit`, `as_of`, `kind`, `geometry`, `label`,
+  `sheet` (`source_id`, локатор, цвет и легенда листа), `basis`, `accuracy_m`, `status`.
+
+## Чем и как
+
+`tools/trace_front_line.html` (обводка по скану), затем экспорт в формат положений.
+
+1. Открыть привязанный лист.
+2. Обвести каждую полосу/рубеж отдельно; не сшивать полосы разных частей в одну линию.
+3. Для каждой полосы указать часть, время из подписи, цвет и легенду листа.
+4. Экспортировать положения в JSON в формате `data/positions/<год>.json`.
+
+## Что ждём во входящих
+
+`{out}` — положения частей, снятые с листа (формат `data/positions`).
+
+Положить в `{INBOX}`.
+
+## Когда закрыто
+
+- в `data/positions/<год>.json` есть положения с `basis: map` и провенансом на этот лист;
+- `python3 tools/validate.py` и `python3 tools/build.py --check` зелёные.
+"""
+    return {
+        "id": tid, "kind": "trace-positions", "status": "open", "priority": priority,
+        "created": today,
+        "about": {"source_id": source["id"], "file": file_entry["path"]},
+        "tool": "trace_front_line.html", "estimate_min": 60, "depends_on": [],
+        "expects": [{"path": out, "why": "положения частей, обведённые по листу", "required": True}],
+        "done_when": ["в data/positions/<год>.json есть положения basis: map с провенансом на лист",
+                      "validate и build --check зелёные"],
+        "body": body,
+    }
+
+
+def _locator_text(value) -> str:
+    if isinstance(value, dict):
+        return " ".join(_locator_text(v) for v in value.values())
+    if isinstance(value, list):
+        return " ".join(_locator_text(v) for v in value)
+    return str(value)
+
+
+def position_from_sheet(pos: dict, source_id: str, file_path: str, files_in_source: int) -> bool:
+    """Положение снято с этого листа? Для одного листа в источнике достаточно source_id."""
+    sheet = pos.get("sheet") or {}
+    if pos.get("basis") != "map" or sheet.get("source_id") != source_id:
+        return False
+    if files_in_source <= 1:
+        return True
+    locator = _locator_text(sheet.get("locator") or "").lower()
+    candidates = {
+        os.path.basename(file_path).lower(),
+        os.path.splitext(os.path.basename(file_path))[0].lower(),
+        short_key(file_path).lower(),
+        sheet_key(file_path).lower(),
+    }
+    return any(candidate and candidate in locator for candidate in candidates)
+
+
 def generate(root: pathlib.Path, today: str) -> list[dict]:
     sources = {s["id"]: s for s in load(root / "data/sources.json")["sources"]}
     places = {p["id"]: p for p in load(root / "data/places.json")["places"]}
@@ -272,10 +355,14 @@ def generate(root: pathlib.Path, today: str) -> list[dict]:
     for source_id, source in sorted(sources.items()):
         if source.get("kind") not in {"map", "historical-map"}:
             continue
-        for file_entry in source.get("files") or []:
+        files = source.get("files") or []
+        for file_entry in files:
             state = calibration.get((source_id, file_entry["path"])) or {}
             if state.get("status") in {"georef", "checked"}:
                 georef_ids[file_entry["path"]] = state.get("task_id") or ""
+                if not any(position_from_sheet(pos, source_id, file_entry["path"], len(files))
+                           for pos in positions):
+                    tasks.append(trace_task(source, file_entry, today))
                 continue
             priority = "high" if source_id == "src-mapywig-100k" and "Klin" in file_entry["path"] else "normal"
             task = georef_task(source, file_entry, priority, today)
@@ -394,6 +481,14 @@ def find_expected(root: pathlib.Path, task: dict) -> tuple[list[str], list[str]]
     return found, missing
 
 
+def _dataset_errors(root: pathlib.Path) -> list[str]:
+    tools_dir = str(pathlib.Path(__file__).resolve().parent)
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    import validate as dataset_validate
+    return dataset_validate.run(str(root), None)
+
+
 def close(root: pathlib.Path, task_id: str, force: bool = False) -> int:
     tasks = all_tasks(root)
     task = tasks.get(task_id)
@@ -406,6 +501,12 @@ def close(root: pathlib.Path, task_id: str, force: bool = False) -> int:
         for path in missing:
             print(f"  нет: {path}")
         print("файл без приёма не закрывает задачу: положить во входящие и провести приём")
+        return 1
+    errors = _dataset_errors(root)
+    if errors:
+        print("закрытие отклонено — проверка датасета не пройдена:")
+        for error in sorted(errors):
+            print(f"  {error}")
         return 1
     task["status"] = "done"
     task["closed"] = dt.date.today().isoformat()
