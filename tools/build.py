@@ -14,12 +14,14 @@ import argparse
 import hashlib
 import json
 import os
+import pathlib
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import coremeta  # noqa: E402
+import trajectories as trajectory_tool  # noqa: E402
 import validate as vov  # noqa: E402
 
 CHRONO_PATH = "docs/research/Боевой путь — хронология (сгенерировано).md"
@@ -94,6 +96,10 @@ def dataset_hash(root: str) -> str:
         os.path.relpath(p, root)
         for p in __import__("glob").glob(os.path.join(root, "data/events/*.json"))
     )
+    paths += sorted(
+        os.path.relpath(p, root)
+        for p in __import__("glob").glob(os.path.join(root, "data/positions/*.json"))
+    )
     for rel in paths:
         digest.update(rel.encode("utf-8"))
         with open(os.path.join(root, rel), "rb") as fh:
@@ -157,8 +163,41 @@ def _document_label(doc: dict | None) -> str:
 
 
 
+def _position_time_label(as_of: dict) -> str:
+    date = as_of.get("date") or "?"
+    if as_of.get("precision") == "range" and as_of.get("to"):
+        return f"{date} — {as_of['to']}"
+    if as_of.get("time"):
+        return f"{date} {as_of['time']}"
+    return date
+
+
+def _position_rows(trajectory: dict) -> list[tuple[str, str, str, str, str, str]]:
+    rows: list[tuple[str, str, str, str, str, str]] = []
+    for feature in trajectory.get("features") or []:
+        props = feature.get("properties") or {}
+        as_of = props.get("as_of") or {}
+        derived = bool(props.get("derived"))
+        when = _position_time_label(as_of)
+        unit = str(props.get("unit") or "—")
+        kind = str(props.get("kind") or "—")
+        if derived:
+            basis = "—"
+            accuracy = "—"
+            mark = "расчёт"
+        else:
+            basis = str(props.get("basis") or "—")
+            accuracy_m = props.get("accuracy_m")
+            accuracy = f"{accuracy_m} м" if accuracy_m is not None else "—"
+            mark = "наблюдение"
+        rows.append((when, unit, kind, basis, accuracy, mark))
+    rows.sort()
+    return rows
+
+
 def render_chronology(ds: vov.Dataset, events: list[dict], digest: str, places: dict[str, dict],
-                      documents: dict[str, dict] | None = None) -> str:
+                      documents: dict[str, dict] | None = None,
+                      trajectory: dict | None = None) -> str:
     lines = [
         "<!-- СГЕНЕРИРОВАНО tools/build.py. Не редактировать вручную: изменения будут перезаписаны. -->",
         "",
@@ -203,6 +242,21 @@ def render_chronology(ds: vov.Dataset, events: list[dict], digest: str, places: 
         if ev.get("note"):
             lines.append(f"- Примечание: {ev['note']}")
         lines.append("")
+
+    rows = _position_rows(trajectory or {})
+    observed = sum(1 for row in rows if row[5] == "наблюдение")
+    derived = len(rows) - observed
+    lines += ["## Положения частей", ""]
+    if rows:
+        lines.append(f"Наблюдений: {observed}. Расчётных точек: {derived} (производная величина).")
+        lines.append("")
+        lines.append("| Время | Формирование | Вид геометрии | Базис | Точность | Пометка |")
+        lines.append("|---|---|---|---|---|---|")
+        for when, unit, kind, basis, accuracy, mark in rows:
+            lines.append(f"| {when} | {unit} | {kind} | {basis} | {accuracy} | {mark} |")
+    else:
+        lines.append("Положений частей пока нет.")
+    lines.append("")
 
     documents = documents or {}
     if documents:
@@ -449,6 +503,9 @@ def render_people(ds: vov.Dataset, digest: str) -> str:
 
 FRONT_GEOJSON_PATH = "data/dist/front_lines.geojson"
 FRAMES_PATH = "data/dist/frames.json"
+TRAJECTORIES_PATH = "data/dist/trajectories.geojson"
+VIEWER_PATH = "data/dist/positions_viewer.html"
+POSITION_STEP_HOURS = 6
 
 
 def render_front_lines(ds: vov.Dataset) -> str:
@@ -476,7 +533,40 @@ def render_front_lines(ds: vov.Dataset) -> str:
     return json.dumps(payload, ensure_ascii=False, indent=1) + "\n"
 
 
-def render_frames(ds: vov.Dataset, events: list[dict]) -> str:
+def _frame_feature_key(feature: dict) -> tuple[str, str, str]:
+    props = feature.get("properties") or {}
+    return (str(props.get("unit") or ""), str(props.get("pos_id") or ""),
+            str(props.get("between") or ""))
+
+
+def build_position_frames(trajectory: dict) -> list[dict]:
+    grouped: dict[str, dict] = {}
+    for feature in trajectory.get("features") or []:
+        props = feature.get("properties") or {}
+        as_of = props.get("as_of") or {}
+        date = as_of.get("date")
+        if not date:
+            continue
+        time = as_of.get("time")
+        at = f"{date}T{time or '00:00'}"
+        frame = grouped.setdefault(at, {"at": at, "date": date, "time": time,
+                                        "observed": [], "derived": []})
+        bucket = "derived" if props.get("derived") else "observed"
+        frame[bucket].append(feature)
+    result = []
+    for key in sorted(grouped):
+        frame = grouped[key]
+        frame["observed"].sort(key=_frame_feature_key)
+        frame["derived"].sort(key=_frame_feature_key)
+        result.append(frame)
+    return result
+
+
+def render_trajectories(trajectory: dict) -> str:
+    return json.dumps(trajectory, ensure_ascii=False, indent=1) + "\n"
+
+
+def render_frames(ds: vov.Dataset, events: list[dict], trajectory: dict | None = None) -> str:
     frames: dict[str, dict] = {}
     for line in ds.front_lines.get("front_lines", []):
         value = line["date"].get("value") or {}
@@ -497,8 +587,21 @@ def render_frames(ds: vov.Dataset, events: list[dict]) -> str:
             "events": sorted(set(related)),
         }
     ordered = [frames[d] for d in sorted(frames)]
-    return json.dumps({"frames": ordered, "core_version": coremeta.version_or_default()},
-                      ensure_ascii=False, indent=1) + "\n"
+    payload = {
+        "frames": ordered,
+        "step_hours": 6,
+        "position_frames": build_position_frames(trajectory or {}),
+        "core_version": coremeta.version_or_default(),
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=1) + "\n"
+
+
+def render_viewer(frames_json: str) -> str:
+    template_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "positions_viewer.html")
+    template = _read_text(template_path)
+    safe_json = frames_json.replace("</", "<\\/")
+    return template.replace("__POSITION_FRAMES_JSON__", safe_json).replace(
+        "__CORE_VERSION__", coremeta.version_or_default())
 
 
 def render_geojson(events: list[dict], places: dict[str, dict]) -> str:
@@ -537,6 +640,8 @@ def build(root: str, vault: str | None, check: bool = False) -> tuple[int, list[
     ds = vov.Dataset(root, vault)
     events = collect_events(ds)
     digest = dataset_hash(root)
+    trajectory, trajectory_warnings = trajectory_tool.build(
+        pathlib.Path(root), POSITION_STEP_HOURS, 10.0, None)
 
     places = {place["id"]: place for place in ds.places["places"]}
     type_labels = ds.registry_types.get("document_types", {})
@@ -544,15 +649,19 @@ def build(root: str, vault: str | None, check: bool = False) -> tuple[int, list[
         doc["id"]: {**doc, "_type_label": type_labels.get(doc["type"], doc["type"])}
         for doc in ds.documents["documents"]
     }
+    frames_text = render_frames(ds, events, trajectory)
     artifacts = {
-        os.path.join(root, CHRONO_PATH): render_chronology(ds, events, digest, places, documents),
+        os.path.join(root, CHRONO_PATH): render_chronology(
+            ds, events, digest, places, documents, trajectory),
         os.path.join(root, GEOJSON_PATH): render_geojson(events, places),
         os.path.join(root, PEOPLE_PATH): render_people(ds, digest),
         os.path.join(root, FRONT_GEOJSON_PATH): render_front_lines(ds),
-        os.path.join(root, FRAMES_PATH): render_frames(ds, events),
+        os.path.join(root, FRAMES_PATH): frames_text,
+        os.path.join(root, TRAJECTORIES_PATH): render_trajectories(trajectory),
+        os.path.join(root, VIEWER_PATH): render_viewer(frames_text),
     }
 
-    messages: list[str] = []
+    messages: list[str] = [f"ПРЕДУПРЕЖДЕНИЕ  {warning}" for warning in trajectory_warnings]
     if check:
         current_core = coremeta.version_or_default()
         stale = [
@@ -572,7 +681,9 @@ def build(root: str, vault: str | None, check: bool = False) -> tuple[int, list[
                 else:
                     out.append(f"РАСХОЖДЕНИЕ  {os.path.relpath(path, root)}")
             return 1, out
-        return 0, [f"Проверено: артефактов {len(artifacts)}, расхождений нет (ядро {current_core})"]
+        return 0, messages + [
+            f"Проверено: артефактов {len(artifacts)}, расхождений нет (ядро {current_core})"
+        ]
 
     for path, content in artifacts.items():
         os.makedirs(os.path.dirname(path), exist_ok=True)

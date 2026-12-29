@@ -2,22 +2,23 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Обводка линии фронта по листу Lage Ost</title>
+<title>Обводка положений частей по листу</title>
 <style>
   :root { color-scheme: dark; }
   html, body { height: 100%; overflow: hidden; }
   body { font: 13px/1.4 system-ui, sans-serif; margin: 0; background: #111; color: #eee;
          display: flex; flex-direction: column; }
   header { padding: 6px 10px; background: #1c1c1c; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  button, input { font: inherit; padding: 3px 7px; }
+  button, input, select { font: inherit; padding: 3px 7px; }
   input[type=number] { width: 86px; }
-  input[type=text] { width: 108px; }
+  input[type=text] { width: 128px; }
   #viewport { position: relative; overflow: hidden; flex: 1 1 auto; min-height: 200px; background: #000; cursor: crosshair; }
   #viewport.dragging { cursor: grabbing; }
   #viewport.drawing { cursor: crosshair; }
   canvas { display: block; }
-  header span { color: #ccc; }
+  header span, label { color: #ccc; }
   #calList { font-size: 12px; color: #fb0; padding: 2px 10px 0; max-height: 40px; overflow: auto; flex: 0 0 auto; }
+  #bandList { font-size: 12px; color: #9ad; padding: 2px 10px 0; max-height: 56px; overflow: auto; flex: 0 0 auto; }
   #status { padding: 2px 10px 6px; color: #9ad; font-size: 12px; }
   #counters { color: #8f8; }
   kbd { background: #333; border-radius: 3px; padding: 0 4px; }
@@ -32,19 +33,42 @@
   <input type="number" id="calLat" step="0.001" placeholder="широта">
   <button id="calAdd">добавить точку</button>
   <button id="calClear">сбросить калибровку</button>
-  <button id="undo">убрать штрих</button>
-  <button id="clearLine">стереть линию</button>
-  <button id="export">выгрузить JSON</button>
+  <button id="undo">убрать полосу</button>
+  <button id="clearLine">стереть всё</button>
   <label style="color:#ccc">загрузить JSON<input type="file" id="load" accept="application/json" style="width:0;height:0;opacity:0;position:absolute"></label>
   <span>масштаб:</span>
   <button id="zoomOut">−</button><span id="zoomLabel">100%</span><button id="zoomIn">+</button>
   <button id="fit">вписать</button>
 </header>
+<header id="bandbar">
+  <label>часть <input type="text" id="bandUnit" list="unitList" value="1211sp" size="10"></label>
+  <datalist id="unitList">
+    <option value="365sd"><option value="1211sp"><option value="1213sp"><option value="1215sp">
+    <option value="927ap"><option value="371sd"><option value="379sd">
+  </datalist>
+  <label>дата <input type="date" id="bandDate" value="1941-12-11"></label>
+  <label>время <input type="time" id="bandTime" value="09:00"></label>
+  <label>вид <select id="bandKind">
+    <option value="sector">полоса (sector)</option>
+    <option value="line">линия (line)</option>
+    <option value="area">район (area)</option>
+    <option value="cp">КП (cp)</option>
+    <option value="route">маршрут (route)</option>
+  </select></label>
+  <label>цвет <input type="text" id="bandColour" value="красный" size="8"></label>
+  <label>легенда <input type="text" id="bandLegend" placeholder="подпись легенды листа"></label>
+  <label>подпись с листа <input type="text" id="bandLabel" placeholder="дословно с листа"></label>
+  <label>источник <input type="text" id="bandSource" value="src-mapywig-100k" size="18"></label>
+  <label>точность, м <input type="number" id="bandAccuracy" value="250" min="10"></label>
+  <button id="exportPositions">выгрузить положения JSON</button>
+  <button id="export">выгрузить JSON линии</button>
+</header>
 <div id="calList">калибровочных точек нет</div>
+<div id="bandList">полос нет</div>
 <div id="flash" style="color:#6cf;font-size:12px;padding:0 10px;min-height:16px"></div>
 <div id="viewport"><canvas id="cv"></canvas></div>
 <div id="status">
-  <b>рисование</b>: зажми левую кнопку и веди по линии фронта (одна протяжка = один штрих) ·
+  <b>рисование</b>: зажми левую кнопку и веди по полосе (одна протяжка = одна полоса с текущими полями) ·
   <b>панорама</b>: правая кнопка или <kbd>пробел</kbd>+протяжка · <b>масштаб</b>: колесо к курсору ·
   <kbd>0</kbd> вписать · <span id="counters"></span>
 </div>
@@ -55,17 +79,44 @@ const ctx = cv.getContext('2d');
 const viewport = document.getElementById('viewport');
 
 let img = null;
+let imageName = '';
 let zoom = 1;
 let viewX = 0, viewY = 0;
-const strokes = [];         // штрихи: массив массивов точек в пикселях изображения
+const strokes = [];         // полосы: {points:[{x,y}], unit, date, time, kind, colour, legend, label, source_id, accuracy_m}
 const calib = [];           // {x, y, lon, lat, label}
 let pending = null;
 let drag = null;
 let spaceDown = false;
 
+const COLORS = {
+  'красный': '#ff2d2d', 'синий': '#4aa3ff', 'зелёный': '#4cd964',
+  'жёлтый': '#ffd84a', 'оранжевый': '#ff9f40', 'фиолетовый': '#c678dd',
+  'чёрный': '#111111', 'черный': '#111111'
+};
+
 function imageToScreen(p) { return [(p.x - viewX) * zoom, (p.y - viewY) * zoom]; }
 function screenToImage(sx, sy) { return { x: sx / zoom + viewX, y: sy / zoom + viewY }; }
-function allPoints() { return strokes.reduce((acc, s) => acc.concat(s), []); }
+function allPoints() { return strokes.reduce((acc, s) => acc.concat(s.points || []), []); }
+function bandColor(band) {
+  const c = (band.colour || '').trim().toLowerCase();
+  if (COLORS[c]) return COLORS[c];
+  if (/^#[0-9a-f]{6}$/.test(c) || /^#[0-9a-f]{3}$/.test(c)) return c;
+  return '#ff2d2d';
+}
+
+function readBandMeta() {
+  return {
+    unit: document.getElementById('bandUnit').value.trim(),
+    date: document.getElementById('bandDate').value,
+    time: document.getElementById('bandTime').value,
+    kind: document.getElementById('bandKind').value,
+    colour: document.getElementById('bandColour').value.trim(),
+    legend: document.getElementById('bandLegend').value.trim(),
+    label: document.getElementById('bandLabel').value.trim(),
+    source_id: document.getElementById('bandSource').value.trim(),
+    accuracy_m: parseInt(document.getElementById('bandAccuracy').value, 10) || 250
+  };
+}
 
 function clampView() {
   if (!img) return;
@@ -116,16 +167,18 @@ function draw() {
   }
 
   ctx.lineWidth = 2;
-  ctx.strokeStyle = '#ff2d2d';
   strokes.forEach(stroke => {
-    if (stroke.length === 1) {
-      const [x, y] = imageToScreen(stroke[0]);
-      ctx.fillStyle = '#ff2d2d';
+    const color = bandColor(stroke);
+    const pts = stroke.points || [];
+    if (pts.length === 1) {
+      const [x, y] = imageToScreen(pts[0]);
+      ctx.fillStyle = color;
       ctx.fillRect(x - 2, y - 2, 4, 4);
       return;
     }
+    ctx.strokeStyle = color;
     ctx.beginPath();
-    stroke.forEach((p, i) => {
+    pts.forEach((p, i) => {
       const [x, y] = imageToScreen(p);
       i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
     });
@@ -152,13 +205,18 @@ function updateLabels() {
   document.getElementById('calList').textContent = calib.length
     ? 'точки: ' + calib.map((c, i) => `${i + 1}.${c.label || '?'} (${c.lon}, ${c.lat})`).join(' · ')
     : 'калибровочных точек нет';
+  document.getElementById('bandList').textContent = strokes.length
+    ? 'полосы: ' + strokes.map((s, i) =>
+        `${i + 1}. ${s.unit || '?'} ${s.date || '?'} ${s.time || ''} (${s.kind || '?'}, ${(s.points || []).length} т.)`).join(' · ')
+    : 'полос нет';
   document.getElementById('counters').textContent =
-    `точки линии: ${allPoints().length} в ${strokes.length} штрих(ах) · калибровка: ${calib.length}`;
+    `точки обводки: ${allPoints().length} в ${strokes.length} полос(ах) · калибровка: ${calib.length}`;
 }
 
 document.getElementById('file').onchange = ev => {
   const f = ev.target.files[0];
   if (!f) return;
+  imageName = f.name || '';
   const im = new Image();
   im.onload = () => { img = im; resize(); fit(); };
   im.src = URL.createObjectURL(f);
@@ -191,8 +249,9 @@ viewport.addEventListener('mousedown', ev => {
     draw();
     return;
   }
-  drag = { sx, sy, moved: 0, mode: 'draw', stroke: [p], last: [sx, sy] };
-  strokes.push(drag.stroke);
+  const band = { ...readBandMeta(), points: [p] };
+  drag = { sx, sy, moved: 0, mode: 'draw', band, last: [sx, sy] };
+  strokes.push(band);
   viewport.classList.add('drawing');
   draw();
 });
@@ -209,17 +268,13 @@ viewport.addEventListener('mousemove', ev => {
     draw();
     return;
   }
-  // рисование: точка добавляется не чаще, чем через 3 экранных пикселя
   if (Math.hypot(sx - drag.last[0], sy - drag.last[1]) < 3) return;
   drag.last = [sx, sy];
-  drag.stroke.push(screenToImage(sx, sy));
+  drag.band.points.push(screenToImage(sx, sy));
   draw();
 });
 
 viewport.addEventListener('mouseup', () => {
-  if (drag && drag.mode === 'draw' && drag.stroke.length < 2) {
-    // одиночный клик — точка-«кирпичик», оставляем как есть
-  }
   drag = null;
   viewport.classList.remove('dragging', 'drawing');
 });
@@ -251,6 +306,157 @@ document.getElementById('calClear').onclick = () => { calib.length = 0; draw(); 
 document.getElementById('undo').onclick = () => { strokes.pop(); draw(); };
 document.getElementById('clearLine').onclick = () => { strokes.length = 0; draw(); };
 
+// --- перевод пикселей листа в координаты (аффинное или подобие) ---
+const M_PER_DEG_LAT = 110570.0;
+const M_PER_DEG_LON_EQ = 111320.0;
+
+function solveLinear(matrix, vector) {
+  const n = matrix.length;
+  const a = matrix.map((row, i) => row.slice().concat([vector[i]]));
+  for (let col = 0; col < n; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < n; r++) if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
+    if (Math.abs(a[pivot][col]) < 1e-12) throw new Error('калибровка вырождена');
+    [a[col], a[pivot]] = [a[pivot], a[col]];
+    const lead = a[col][col];
+    for (let j = col; j <= n; j++) a[col][j] /= lead;
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const factor = a[r][col];
+      if (factor) for (let j = col; j <= n; j++) a[r][j] -= factor * a[col][j];
+    }
+  }
+  return a.map((row, i) => row[n]);
+}
+
+function calibrationTransform() {
+  const pts = calib.filter(c => [c.x, c.y, c.lon, c.lat].every(Number.isFinite));
+  if (pts.length < 2) return null;
+  if (pts.length === 2) {
+    const [a, b] = pts;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const dlon = b.lon - a.lon, dlat = b.lat - a.lat;
+    const distPx = Math.hypot(dx, dy);
+    if (!distPx || (!dlon && !dlat)) return null;
+    const kx = Math.cos(a.lat * Math.PI / 180) * M_PER_DEG_LON_EQ;
+    const scale = Math.hypot(dlon * kx, dlat * M_PER_DEG_LAT) / distPx;
+    const theta = Math.atan2(dlat * M_PER_DEG_LAT, dlon * kx) - Math.atan2(dy, dx);
+    const cosT = Math.cos(theta), sinT = Math.sin(theta);
+    return (px, py) => {
+      const rx = px - a.x, ry = py - a.y;
+      const east = scale * (rx * cosT - ry * sinT);
+      const north = scale * (rx * sinT + ry * cosT);
+      return [a.lon + east / kx, a.lat + north / M_PER_DEG_LAT];
+    };
+  }
+  const lon0 = pts.reduce((s, c) => s + c.lon, 0) / pts.length;
+  const lat0 = pts.reduce((s, c) => s + c.lat, 0) / pts.length;
+  const kx = Math.cos(lat0 * Math.PI / 180) * M_PER_DEG_LON_EQ;
+  const n = pts.length;
+  const sxx = pts.reduce((s, c) => s + c.x * c.x, 0);
+  const sxy = pts.reduce((s, c) => s + c.x * c.y, 0);
+  const syy = pts.reduce((s, c) => s + c.y * c.y, 0);
+  const sx = pts.reduce((s, c) => s + c.x, 0);
+  const sy = pts.reduce((s, c) => s + c.y, 0);
+  const m = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]];
+  const tx = pts.map(c => (c.lon - lon0) * kx);
+  const ty = pts.map(c => (c.lat - lat0) * M_PER_DEG_LAT);
+  const vx = [0, 1, 2].map(i => pts.reduce((s, c, j) => s + (i === 0 ? c.x : i === 1 ? c.y : 1) * tx[j], 0));
+  const vy = [0, 1, 2].map(i => pts.reduce((s, c, j) => s + (i === 0 ? c.x : i === 1 ? c.y : 1) * ty[j], 0));
+  const [ax, ay, az] = solveLinear(m, vx);
+  const [bx, by, bz] = solveLinear(m, vy);
+  return (px, py) => {
+    const east = ax * px + ay * py + az;
+    const north = bx * px + by * py + bz;
+    return [lon0 + east / kx, lat0 + north / M_PER_DEG_LAT];
+  };
+}
+
+function slug(text) {
+  return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+function sheetKeyFromImage(name) {
+  let base = String(name || '').replace(/\.[^.]+$/, '');
+  if (base.includes('100K_')) base = base.split('100K_').pop();
+  const parts = base.replace(/_Ost/g, '').split('_').filter(Boolean);
+  return slug(parts.slice(-2).join('-')) || '';
+}
+
+function downloadJson(data, filename) {
+  const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+document.getElementById('exportPositions').onclick = () => {
+  const transform = calibrationTransform();
+  if (!transform) { flash('для выгрузки положений нужно минимум 2 калибровочные точки'); return; }
+  if (!strokes.length) { flash('нет полос для выгрузки'); return; }
+  const positions = [];
+  const problems = [];
+  strokes.forEach((band, idx) => {
+    const date = band.date;
+    const time = band.time;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
+      problems.push(`полоса ${idx + 1}: дата должна быть YYYY-MM-DD`);
+      return;
+    }
+    const unit = slug(band.unit);
+    if (!unit) { problems.push(`полоса ${idx + 1}: не указана часть`); return; }
+    const coords = (band.points || []).map(p => {
+      const [lon, lat] = transform(p.x, p.y);
+      return [Math.round(lon * 1e6) / 1e6, Math.round(lat * 1e6) / 1e6];
+    });
+    const kind = band.kind || 'sector';
+    let geometry;
+    if (kind === 'cp') {
+      if (!coords.length) { problems.push(`полоса ${idx + 1}: нет точек для КП`); return; }
+      geometry = { type: 'Point', coordinates: coords[0] };
+    } else if (kind === 'area') {
+      if (coords.length < 3) { problems.push(`полоса ${idx + 1}: району нужно минимум 3 точки`); return; }
+      const ring = coords.slice();
+      const first = ring[0], last = ring[ring.length - 1];
+      if (first[0] !== last[0] || first[1] !== last[1]) ring.push(first.slice());
+      geometry = { type: 'Polygon', coordinates: [ring] };
+    } else {
+      if (coords.length < 2) { problems.push(`полоса ${idx + 1}: полосе нужно минимум 2 точки`); return; }
+      geometry = { type: 'LineString', coordinates: coords };
+    }
+    const asOf = time
+      ? { date, time, precision: 'timestamp' }
+      : { date, precision: 'day' };
+    const label = (band.label || '').trim() || `${band.unit || unit} — ${date}`;
+    const id = slug(`pos-${date}-${time ? time.replace(':', '') : 'day'}-${unit}-${idx + 1}`);
+    positions.push({
+      id,
+      unit,
+      as_of: asOf,
+      kind,
+      geometry,
+      label,
+      sheet: {
+        source_id: band.source_id || 'src-mapywig-100k',
+        locator: { quote: label },
+        colour: band.colour || null,
+        legend: band.legend || 'легенда листа не указана'
+      },
+      basis: 'map',
+      accuracy_m: Math.max(10, parseInt(band.accuracy_m, 10) || 250),
+      status: 'черновик'
+    });
+  });
+  if (problems.length) { flash(problems.join('; ')); return; }
+  const years = new Set(positions.map(p => p.as_of.date.slice(0, 4)));
+  if (years.size !== 1) { flash('в одном файле положений допустим только один год: ' + [...years].join(', ')); return; }
+  const year = Number([...years][0]);
+  const key = sheetKeyFromImage(imageName);
+  downloadJson({ year, positions }, `positions-${key || year}.json`);
+  flash(`выгружено положений: ${positions.length} (год ${year})`);
+};
+
 document.getElementById('export').onclick = () => {
   const data = {
     pixels: allPoints(),
@@ -262,11 +468,7 @@ document.getElementById('export').onclick = () => {
       ? 'аффинная подгонка по ' + calib.length + ' точкам'
       : (calib.length === 2 ? 'подобие по двум точкам' : 'калибровки недостаточно')
   };
-  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'front-line-pixels.json';
-  a.click();
+  downloadJson(data, 'front-line-pixels.json');
 };
 
 document.getElementById('load').onchange = ev => {
@@ -281,7 +483,11 @@ document.getElementById('load').onchange = ev => {
       ['A', 'B'].forEach(k => { if (data.calibration[k]) calib.push(data.calibration[k]); });
     }
     strokes.length = 0;
-    if (Array.isArray(data.pixels) && data.pixels.length) strokes.push(data.pixels.slice());
+    if (Array.isArray(data.positions) && data.positions.length) {
+      flash('загружен файл положений; обводка по пикселям не восстанавливается');
+    } else if (Array.isArray(data.pixels) && data.pixels.length) {
+      strokes.push({ ...readBandMeta(), points: data.pixels.slice() });
+    }
     draw();
     flash(`загружено: калибровочных точек ${calib.length}, точек линии ${allPoints().length}`);
   };

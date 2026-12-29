@@ -28,6 +28,8 @@ import os
 import pathlib
 import sys
 
+import coremeta
+
 ROOT_DEFAULT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EARTH_KM = 6371.0088
 
@@ -160,8 +162,10 @@ def build(root: pathlib.Path, step_hours: int, max_gap_days: float,
                     "type": "Feature",
                     "properties": {
                         "unit": unit_id, "state": "derived", "derived": True,
+                        "kind": "cp",
                         "between": [left["id"], right["id"]], "method": "linear",
                         "speed_km_day": round(speed, 1), "movement": rate_name,
+                        "label": f"расчёт между {left['id']} и {right['id']}",
                         "as_of": {"date": at.date().isoformat(), "time": at.strftime("%H:%M"),
                                   "precision": "timestamp"},
                     },
@@ -173,6 +177,7 @@ def build(root: pathlib.Path, step_hours: int, max_gap_days: float,
         "name": "trajectories",
         "note": ("Производная величина: features со state=derived рассчитаны линейно между "
                  "наблюдениями и не являются источником. В data/positions их нет."),
+        "properties": {"core_version": coremeta.version_or_default()},
         "features": features,
     }
     return collection, warnings

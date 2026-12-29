@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Положения частей — просмотрщик</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { font: 13px/1.4 system-ui, sans-serif; background: #0d1117; color: #e6edf3;
+         display: flex; flex-direction: column; }
+  header { padding: 6px 10px; background: #161b22; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button, select, input { font: inherit; padding: 3px 7px; }
+  #viewport { position: relative; flex: 1 1 auto; min-height: 200px; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #info { padding: 4px 10px; background: #161b22; color: #9ecbff; font-size: 12px; }
+  label { color: #c9d1d9; }
+</style>
+</head>
+<body>
+<header>
+  <label>кадры: <input type="file" id="load" accept="application/json"></label>
+  <button id="prev">◀</button>
+  <button id="play">▶</button>
+  <button id="next">→</button>
+  <select id="frameSelect"></select>
+  <label><input type="checkbox" id="showDerived" checked> показывать расчёт</label>
+  <span id="counter"></span>
+</header>
+<div id="viewport"><canvas id="cv"></canvas></div>
+<div id="info">
+  Сплошная линия и точки — наблюдения из документов (подпись с временем из документа).
+  Пунктир — расчёт между наблюдениями; расчёт можно отключить.
+</div>
+<script id="frames-data" type="application/json">__POSITION_FRAMES_JSON__</script>
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const viewport = document.getElementById('viewport');
+const select = document.getElementById('frameSelect');
+const showDerived = document.getElementById('showDerived');
+const counter = document.getElementById('counter');
+let payload = null;
+let frames = [];
+let index = 0;
+let timer = null;
+
+function parseFrames(text) {
+  if (!text || text.trim().startsWith('__')) return null;
+  try { return JSON.parse(text); } catch (e) { return null; }
+}
+
+function collectCoords(geometry) {
+  const out = [];
+  if (!geometry) return out;
+  const coords = geometry.coordinates;
+  if (geometry.type === 'Point') out.push(coords);
+  else if (geometry.type === 'LineString') coords.forEach(c => out.push(c));
+  else if (geometry.type === 'Polygon') coords.forEach(ring => ring.forEach(c => out.push(c)));
+  return out;
+}
+
+function allCoords() {
+  const pts = [];
+  frames.forEach(frame => {
+    [...(frame.observed || []), ...(frame.derived || [])].forEach(f => {
+      collectCoords(f.geometry).forEach(p => pts.push(p));
+    });
+  });
+  return pts;
+}
+
+function bounds() {
+  const pts = allCoords();
+  if (!pts.length) return { minLon: 35, maxLon: 38, minLat: 55, maxLat: 57 };
+  let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  pts.forEach(([lon, lat]) => {
+    minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
+    minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
+  });
+  if (maxLon - minLon < 0.01) { minLon -= 0.01; maxLon += 0.01; }
+  if (maxLat - minLat < 0.01) { minLat -= 0.01; maxLat += 0.01; }
+  const padLon = (maxLon - minLon) * 0.08, padLat = (maxLat - minLat) * 0.08;
+  return { minLon: minLon - padLon, maxLon: maxLon + padLon,
+           minLat: minLat - padLat, maxLat: maxLat + padLat };
+}
+
+function project(lon, lat, b) {
+  const x = 20 + (lon - b.minLon) / (b.maxLon - b.minLon) * (cv.width - 40);
+  const y = cv.height - 20 - (lat - b.minLat) / (b.maxLat - b.minLat) * (cv.height - 40);
+  return [x, y];
+}
+
+function resize() {
+  const rect = viewport.getBoundingClientRect();
+  cv.width = Math.max(320, Math.floor(rect.width));
+  cv.height = Math.max(240, Math.floor(rect.height));
+  draw();
+}
+window.addEventListener('resize', resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(viewport);
+
+function geometryPoints(geometry, b) {
+  return collectCoords(geometry).map(([lon, lat]) => project(lon, lat, b));
+}
+
+function drawGeometry(geometry, b, color, dashed) {
+  if (!geometry) return;
+  const pts = geometryPoints(geometry, b);
+  if (!pts.length) return;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+  ctx.setLineDash(dashed ? [7, 5] : []);
+  if (geometry.type === 'Point') {
+    ctx.beginPath();
+    ctx.arc(pts[0][0], pts[0][1], dashed ? 4 : 5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (geometry.type === 'LineString') {
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.stroke();
+  } else if (geometry.type === 'Polygon') {
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+  return pts[0];
+}
+
+function labelFor(feature) {
+  const p = feature.properties || {};
+  const asOf = p.as_of || {};
+  const when = [asOf.date, asOf.time].filter(Boolean).join(' ');
+  const unit = p.unit || '?';
+  if (p.derived) return `${unit} · расчёт · ${when}`;
+  const docLabel = p.label ? ` — ${p.label}` : '';
+  return `${unit} · ${when}${docLabel}`;
+}
+
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!frames.length) {
+    ctx.fillStyle = '#8b949e';
+    ctx.fillText('Нет кадров: загрузите data/dist/frames.json', 20, 30);
+    return;
+  }
+  const frame = frames[index];
+  const b = bounds();
+  const pointsById = {};
+  frames.forEach(fr => (fr.observed || []).forEach(f => {
+    const p = f.properties || {};
+    const coords = collectCoords(f.geometry);
+    if (p.pos_id && coords.length) pointsById[p.pos_id] = coords[0];
+  }));
+
+  // Пунктирные расчётные участки: весь переход между парой наблюдений
+  if (showDerived.checked) {
+    const pairs = new Set((frame.derived || []).map(f => JSON.stringify((f.properties || {}).between || [])));
+    pairs.forEach(pairJson => {
+      const pair = JSON.parse(pairJson);
+      if (!pair.length) return;
+      const start = pointsById[pair[0]], end = pointsById[pair[1]];
+      const middle = [];
+      frames.forEach(fr => (fr.derived || []).forEach(f => {
+        const p = f.properties || {};
+        if (JSON.stringify(p.between || []) === pairJson) {
+          const c = collectCoords(f.geometry)[0];
+          if (c) middle.push({ at: p.as_of || {}, coord: c });
+        }
+      }));
+      middle.sort((a, b2) => (a.at.date + ' ' + (a.at.time || '')).localeCompare(b2.at.date + ' ' + (b2.at.time || '')));
+      const seq = [];
+      if (start) seq.push(start);
+      middle.forEach(m => seq.push(m.coord));
+      if (end) seq.push(end);
+      if (seq.length >= 2) {
+        ctx.save();
+        ctx.strokeStyle = '#ffb347';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        seq.forEach((c, i) => {
+          const [x, y] = project(c[0], c[1], b);
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+
+  (frame.observed || []).forEach(feature => {
+    const pt = drawGeometry(feature.geometry, b, '#59d98e', false);
+    if (pt) {
+      ctx.fillStyle = '#c9f7dd';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText(labelFor(feature), pt[0] + 8, pt[1] - 8);
+    }
+  });
+
+  if (showDerived.checked) {
+    (frame.derived || []).forEach(feature => {
+      const pt = drawGeometry(feature.geometry, b, '#ffb347', true);
+      if (pt) {
+        ctx.fillStyle = '#ffd79a';
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.fillText(labelFor(feature), pt[0] + 8, pt[1] - 8);
+      }
+    });
+  }
+
+  const when = [frame.date, frame.time].filter(Boolean).join(' ');
+  counter.textContent = `кадр ${index + 1}/${frames.length} · ${when} · ` +
+    `наблюдений ${(frame.observed || []).length}, расчётных ${(frame.derived || []).length}`;
+  select.value = String(index);
+}
+
+function loadPayload(data) {
+  payload = data;
+  frames = (data && data.position_frames) || [];
+  index = 0;
+  select.innerHTML = '';
+  frames.forEach((frame, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = `${frame.date || ''} ${frame.time || ''}`.trim() || String(i + 1);
+    select.appendChild(opt);
+  });
+  draw();
+}
+
+select.onchange = () => { index = Number(select.value); draw(); };
+document.getElementById('prev').onclick = () => { index = (index - 1 + frames.length) % frames.length; draw(); };
+document.getElementById('next').onclick = () => { index = (index + 1) % frames.length; draw(); };
+showDerived.onchange = draw;
+document.getElementById('play').onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶'; return; }
+  document.getElementById('play').textContent = '⏸';
+  timer = setInterval(() => {
+    if (!frames.length) return;
+    index = (index + 1) % frames.length;
+    draw();
+  }, 700);
+};
+document.getElementById('load').onchange = ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { loadPayload(JSON.parse(reader.result)); }
+    catch (e) { counter.textContent = 'не удалось разобрать JSON: ' + e.message; }
+  };
+  reader.readAsText(file);
+};
+
+resize();
+const embedded = parseFrames(document.getElementById('frames-data').textContent);
+if (embedded) loadPayload(embedded);
+</script>
+</body>
+</html>
