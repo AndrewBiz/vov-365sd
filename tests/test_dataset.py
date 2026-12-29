@@ -1142,7 +1142,7 @@ class TestResearcherTasks(unittest.TestCase):
         self.tmp.cleanup()
 
     def _sync(self) -> int:
-        return self.tasks.sync(self.root, self.obsidian, "2026-11-27", False)
+        return self.tasks.sync(self.root, "2026-11-27", False)
 
     def test_generates_georef_and_places(self) -> None:
         self._sync()
@@ -1311,6 +1311,10 @@ class TestResearcherTasks(unittest.TestCase):
             self.assertFalse((self._inbox() / name).exists())
             self.assertTrue((self.root / "Исходники" / name).exists())
         self.assertEqual(self.tasks.all_tasks(self.root)[task["id"]]["status"], "done")
+        self.assertFalse((self.root / "tasks" / f"{task['id']}.md").exists())
+        self.assertTrue((self.root / "tasks" / "done" / f"{task['id']}.md").exists())
+        self._sync()
+        self.assertFalse((self.root / "tasks" / f"{task['id']}.md").exists())
 
     def test_same_names_from_different_folders_use_subfolders(self) -> None:
         from unittest import mock
@@ -1383,12 +1387,19 @@ class TestResearcherTasks(unittest.TestCase):
         path.write_text(text[:start] + "done_when: []\n" + text[end:], encoding="utf-8")
         self.assertEqual(self.tasks.check(self.root), 1)
 
-    def test_mirror_pruned(self) -> None:
+    def test_sync_does_not_create_obsidian_mirror(self) -> None:
         self._sync()
-        stale = self.obsidian / "task-stale-old.md"
-        stale.write_text("---\nid: task-stale-old\n---\n", encoding="utf-8")
+        self.assertFalse(self.obsidian.exists(), "задачи живут только в tasks/ проекта")
+
+    def test_sync_moves_finished_task_to_done_folder(self) -> None:
         self._sync()
-        self.assertFalse(stale.exists())
+        task = next(iter(self.tasks.all_tasks(self.root).values()))
+        path = self.root / "tasks" / f"{task['id']}.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("status: open", "status: done"),
+                        encoding="utf-8")
+        self._sync()
+        self.assertFalse(path.exists())
+        self.assertTrue((self.root / "tasks" / "done" / f"{task['id']}.md").exists())
 
 
 class TestRosterParsing(DatasetCase):

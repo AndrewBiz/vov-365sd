@@ -11,9 +11,9 @@
     python3 tools/tasks.py close <id>      # закрыть (только при наличии файлов)
     python3 tools/tasks.py check           # контракт задач: обязательные поля
 
-Задачи лежат в `tasks/` (репозиторий) и зеркалятся в Obsidian
-`Хобби/365сд/Задачи для исследователя`. Статусы вне `data/`: это состояние
-работы, а не свидетельство истории.
+Задачи лежат только в `tasks/`: открытые и в работе — в корне, закрытые и
+отклонённые — в `tasks/done/`. Статусы вне `data/`: это состояние работы,
+а не свидетельство истории. В Obsidian остаются только `Входящие для разбора`.
 """
 from __future__ import annotations
 
@@ -30,7 +30,6 @@ import sys
 import yaml
 
 ROOT_DEFAULT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OBSIDIAN_DEFAULT = os.path.expanduser("~/Documents/Obsidian Vault/Хобби/365сд/Задачи для исследователя")
 INBOX = "Хобби/365сд/Входящие для разбора"
 
 REQUIRED_FIELDS = ("id", "kind", "status", "priority", "created", "about",
@@ -107,7 +106,9 @@ def render_task(task: dict) -> str:
 
 def all_tasks(root: pathlib.Path) -> dict[str, dict]:
     tasks: dict[str, dict] = {}
-    for path in sorted((root / "tasks").glob("task-*.md")):
+    paths = sorted((root / "tasks").glob("task-*.md"))
+    paths += sorted((root / "tasks" / "done").glob("task-*.md"))
+    for path in paths:
         try:
             task = read_task(path)
         except Exception as exc:  # noqa: BLE001 — битый файл не должен ронять остальные
@@ -531,7 +532,26 @@ def generate(root: pathlib.Path, today: str) -> list[dict]:
 
 # ---------------------------------------------------------------- запись
 
-def sync(root: pathlib.Path, obsidian: pathlib.Path, today: str, dry_run: bool) -> int:
+def _normalize_done(root: pathlib.Path) -> None:
+    """Перенести задачи, помеченные done/dropped в корне, в tasks/done/."""
+    tasks_dir = root / "tasks"
+    done_dir = tasks_dir / "done"
+    for path in sorted(tasks_dir.glob("task-*.md")):
+        try:
+            task = read_task(path)
+        except Exception:  # noqa: BLE001 — битый файл не должен блокировать sync
+            continue
+        if task.get("status") not in {"done", "dropped"}:
+            continue
+        done_dir.mkdir(parents=True, exist_ok=True)
+        dest = done_dir / path.name
+        if not dest.exists():
+            path.replace(dest)
+
+
+def sync(root: pathlib.Path, today: str, dry_run: bool = False) -> int:
+    if not dry_run:
+        _normalize_done(root)
     existing = all_tasks(root)
     created, skipped = 0, 0
     generated = generate(root, today)
@@ -564,14 +584,6 @@ def sync(root: pathlib.Path, obsidian: pathlib.Path, today: str, dry_run: bool) 
     if not dry_run:
         (root / "tasks/index.json").write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n",
                                                encoding="utf-8")
-        obsidian.mkdir(parents=True, exist_ok=True)
-        for task in existing.values():
-            (obsidian / f"{task['id']}.md").write_text(render_task(task), encoding="utf-8")
-        # зеркало не должно жить своей жизнью: убрать файлы, которых нет в репозитории
-        for stale in obsidian.glob("task-*.md"):
-            if stale.stem not in existing:
-                stale.unlink()
-                print(f"  убрано из зеркала: {stale.name}")
 
     print(f"задач: {len(existing)} (создано {created}, без изменений {skipped})")
     return 0
@@ -788,7 +800,13 @@ def close(root: pathlib.Path, task_id: str, force: bool = False) -> int:
         _cleanup_empty_inbox_dirs(src, inbox)
     task["status"] = "done"
     task["closed"] = dt.date.today().isoformat()
-    (root / "tasks" / f"{task_id}.md").write_text(render_task(task), encoding="utf-8")
+    done_dir = root / "tasks" / "done"
+    done_dir.mkdir(parents=True, exist_ok=True)
+    done_path = done_dir / f"{task_id}.md"
+    old_path = pathlib.Path(task.get("_path") or root / "tasks" / f"{task_id}.md")
+    done_path.write_text(render_task(task), encoding="utf-8")
+    if old_path != done_path and old_path.exists():
+        old_path.unlink()
     final_paths = [str(_destination(base, task, path.name) or path) for path, base in found]
     print(f"закрыто: {task_id} (файлов найдено: {len(found)}, отсутствует: {len(missing)})")
     for path in final_paths:
@@ -802,7 +820,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("command", choices=["sync", "list", "close", "check"])
     parser.add_argument("task_id", nargs="?")
     parser.add_argument("--root", default=ROOT_DEFAULT)
-    parser.add_argument("--obsidian", default=OBSIDIAN_DEFAULT)
     parser.add_argument("--date")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--force", action="store_true", help="закрыть без файлов (не рекомендуется)")
@@ -811,7 +828,7 @@ def main(argv: list[str] | None = None) -> int:
     root = pathlib.Path(args.root)
     today = args.date or dt.date.today().isoformat()
     if args.command == "sync":
-        return sync(root, pathlib.Path(args.obsidian), today, args.dry_run)
+        return sync(root, today, args.dry_run)
     if args.command == "list":
         return list_tasks(root)
     if args.command == "check":
