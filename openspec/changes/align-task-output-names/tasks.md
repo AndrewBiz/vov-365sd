@@ -16,7 +16,7 @@
 ## 3. Релиз ядра и итоговая проверка
 
 - [x] 3.1 Работа в ветке `feature/align-task-output-names`: `python3 tools/release_core.py --bump minor`, заполнить `tools/CHANGELOG.md`, закоммитить.
-- [ ] 3.2 Итоговая проверка: `python3 tools/validate.py`, `python3 tools/build.py --check`, `python3 -m unittest discover -s tests -v`, `openspec validate align-task-output-names --strict` — всё зелёное; слить в master, выполнить `python3 tools/build.py && python3 tools/build.py --check`, запушить в оба remote.
+- [x] 3.2 Итоговая проверка: `python3 tools/validate.py`, `python3 tools/build.py --check`, `python3 -m unittest discover -s tests -v`, `openspec validate align-task-output-names --strict` — всё зелёное; слить в master, выполнить `python3 tools/build.py && python3 tools/build.py --check`, запушить в оба remote.
 
 ## Workflow follow-up
 
