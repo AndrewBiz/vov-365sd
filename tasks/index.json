@@ -284,18 +284,6 @@
       }
     },
     {
-      "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-109-loknya-1939-greif",
-      "kind": "georeference-sheet",
-      "status": "open",
-      "priority": "normal",
-      "created": "2026-12-29",
-      "depends_on": [],
-      "about": {
-        "source_id": "src-mapywig-rkka-100k",
-        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-109_Loknya_1939_greif.jpg"
-      }
-    },
-    {
       "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-121-novosokol-niki-1939-gre",
       "kind": "georeference-sheet",
       "status": "open",
@@ -363,6 +351,30 @@
           "pl-reshetkino",
           "pl-selinskoe"
         ]
+      }
+    },
+    {
+      "id": "task-trace-mapywig-rkka-100k-rkka100-o-36-109-loknya-1939-greif",
+      "kind": "trace-positions",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-109_Loknya_1939_greif.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-109-loknya-1939-greif",
+      "kind": "georeference-sheet",
+      "status": "done",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-109_Loknya_1939_greif.jpg"
       }
     }
   ]
