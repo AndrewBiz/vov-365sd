@@ -140,18 +140,6 @@
       }
     },
     {
-      "id": "task-georef-mapywig-100k-n-36-iii-west-ssytschewka-x-1942-uniberk",
-      "kind": "georeference-sheet",
-      "status": "open",
-      "priority": "normal",
-      "created": "2026-12-29",
-      "depends_on": [],
-      "about": {
-        "source_id": "src-mapywig-100k",
-        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-West_Ssytschewka_X.1942_uniberk_C061953815.jpg"
-      }
-    },
-    {
       "id": "task-georef-mapywig-100k-n-37-i-ost-moskau-xii-1942-uniberk-c0619",
       "kind": "georeference-sheet",
       "status": "open",
@@ -308,18 +296,6 @@
       }
     },
     {
-      "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-141-rzhev-1935-greif",
-      "kind": "georeference-sheet",
-      "status": "open",
-      "priority": "normal",
-      "created": "2026-12-29",
-      "depends_on": [],
-      "about": {
-        "source_id": "src-mapywig-rkka-100k",
-        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-141_Rzhev_1935_greif.jpg"
-      }
-    },
-    {
       "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-142-g-pogoreloe-1935-greif",
       "kind": "georeference-sheet",
       "status": "open",
@@ -354,6 +330,18 @@
       }
     },
     {
+      "id": "task-trace-mapywig-100k-n-36-iii-west-ssytschewka-x-1942-uniberk",
+      "kind": "trace-positions",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-West_Ssytschewka_X.1942_uniberk_C061953815.jpg"
+      }
+    },
+    {
       "id": "task-trace-mapywig-rkka-100k-rkka100-o-36-109-loknya-1939-greif",
       "kind": "trace-positions",
       "status": "open",
@@ -366,6 +354,30 @@
       }
     },
     {
+      "id": "task-trace-mapywig-rkka-100k-rkka100-o-36-141-rzhev-1935-greif",
+      "kind": "trace-positions",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-141_Rzhev_1935_greif.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-n-36-iii-west-ssytschewka-x-1942-uniberk",
+      "kind": "georeference-sheet",
+      "status": "done",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-West_Ssytschewka_X.1942_uniberk_C061953815.jpg"
+      }
+    },
+    {
       "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-109-loknya-1939-greif",
       "kind": "georeference-sheet",
       "status": "done",
@@ -375,6 +387,18 @@
       "about": {
         "source_id": "src-mapywig-rkka-100k",
         "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-109_Loknya_1939_greif.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-141-rzhev-1935-greif",
+      "kind": "georeference-sheet",
+      "status": "done",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-141_Rzhev_1935_greif.jpg"
       }
     }
   ]

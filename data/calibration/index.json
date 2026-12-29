@@ -26,6 +26,24 @@
       "gcp": 7,
       "rms_m": 13.5,
       "note": "аффинное преобразование по 7 GCP (координатная сетка); RMS 13.5 м; GeoTIFF LZW EPSG:3857"
+    },
+    {
+      "source_id": "src-mapywig-rkka-100k",
+      "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-141_Rzhev_1935_greif.jpg",
+      "status": "georef",
+      "calibration": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-141_Rzhev_1935_greif.points",
+      "gcp": 4,
+      "rms_m": 24.6,
+      "note": "схематичная карта без линий сетки; привязка только по 4 углам, RMS 24.6 м; внутри листа возможны искажения выше RMS; GeoTIFF LZW EPSG:3857 (исходная привязка в СК-42/зона 6)"
+    },
+    {
+      "source_id": "src-mapywig-100k",
+      "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-West_Ssytschewka_X.1942_uniberk_C061953815.jpg",
+      "status": "georef",
+      "calibration": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-West_Ssytschewka_X.1942_uniberk_C061953815.points",
+      "gcp": 10,
+      "rms_m": 45.0,
+      "note": "аффинное преобразование по 10 GCP (координатная сетка); RMS 45 м, максимум 72 м; GeoTIFF LZW EPSG:3857"
     }
   ]
 }
