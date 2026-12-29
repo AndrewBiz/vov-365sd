@@ -19,10 +19,12 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import pathlib
 import re
+import shutil
 import sys
 
 import yaml
@@ -54,12 +56,34 @@ def sheet_key(path: str) -> str:
 
 
 def short_key(path: str) -> str:
-    """Человеческий ключ листа для имён файлов: «klin-vi-1942», «rshew-ix-1942»."""
+    """Человеческий ключ листа для служебных ключей: «klin-vi-1942», «rshew-ix-1942»."""
     name = os.path.splitext(os.path.basename(path))[0]
     if "100K_" in name:
         name = name.split("100K_", 1)[1]
     parts = [part for part in name.replace("_Ost", "").split("_") if part]
     return slug("-".join(parts[-2:]), 28)
+
+
+def source_stem(path: str) -> str:
+    """Имя исходного файла без последнего расширения: основа имени результата."""
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def result_name(source_path: str, suffix: str) -> str:
+    """Имя результата: stem исходника + суффикс (например, .points, .tif)."""
+    return source_stem(source_path) + suffix
+
+
+INBOX_NOTE = (
+    "Если у файлов из разных задач совпадают имена — разложить их по разным подпапкам "
+    "внутри входящих (например, повторив имя исходной папки); если имена уникальны — "
+    "можно положить прямо в корень."
+)
+
+
+def expect_inbox(source_path: str, suffix: str) -> str:
+    """Каноническое ожидаемое место во входящих: INBOX/<stem исходника><суффикс>."""
+    return f"{INBOX}/{result_name(source_path, suffix)}"
 
 
 def read_task(path: pathlib.Path) -> dict:
@@ -119,9 +143,8 @@ def georef_task(source: dict, file_entry: dict, priority: str, today: str) -> di
     fname = os.path.basename(file_entry["path"])
     key = sheet_key(file_entry["path"])
     tid = f"task-georef-{source['id'][4:]}-{key}"
-    human = short_key(file_entry["path"])
-    points = f"{INBOX}/{human}.points"
-    tif = f"{INBOX}/{human}.tif"
+    points = expect_inbox(file_entry["path"], ".points")
+    tif = expect_inbox(file_entry["path"], ".tif")
     body = f"""# Привязать лист к координатам
 
 ## Зачем
@@ -164,7 +187,7 @@ QGIS (уже установлен), модуль **Растр → Georeferencer*
 `{points}` — файл точек Georeferencer
 `{tif}` — привязанный GeoTIFF (LZW, EPSG:3857)
 
-Положить в `{INBOX}`. Имя — как указано: по нему задача и закрывается.
+Положить в `{INBOX}`. Имя — как указано: по нему задача и закрывается. {INBOX_NOTE}
 
 ## Когда закрыто
 
@@ -190,11 +213,10 @@ QGIS (уже установлен), модуль **Растр → Georeferencer*
 
 def places_task(source: dict, sheet: dict, places: list[dict], georef_id: str, today: str) -> dict:
     key = sheet_key(sheet["file"])
-    human = short_key(sheet["file"])
     tid = f"task-places-{source['id'][4:]}-{key}"
     rows = "\n".join(f"| `{p['id']}` | {p['names']['modern']} | `{p.get('region', '—')}` | | |"
                      for p in places)
-    geo = f"{INBOX}/places-{human}.geojson"
+    geo = expect_inbox(sheet["file"], ".places.geojson")
     body = f"""# Снять координаты населённых пунктов с привязанного листа
 
 ## Зачем
@@ -230,7 +252,7 @@ QGIS, привязанный лист из предыдущей задачи (`{
 `{geo}` — слой точек в EPSG:3857 (QGIS перепроецирует при экспорте, если попросить WGS84 —
 тоже годится, поле `place_id` обязательно).
 
-Положить в `{INBOX}`.
+Положить в `{INBOX}`. {INBOX_NOTE}
 
 ## Когда закрыто
 
@@ -254,10 +276,9 @@ QGIS, привязанный лист из предыдущей задачи (`{
 
 def trace_task(source: dict, file_entry: dict, today: str) -> dict:
     key = sheet_key(file_entry["path"])
-    human = short_key(file_entry["path"])
     tid = f"task-trace-{source['id'][4:]}-{key}"
     fname = os.path.basename(file_entry["path"])
-    out = f"{INBOX}/positions-{human}.json"
+    out = expect_inbox(file_entry["path"], ".positions.json")
     priority = "high" if source["id"] == "src-mapywig-100k" and "Klin" in file_entry["path"] else "normal"
     body = f"""# Обвести положения частей по привязанному листу
 
@@ -291,7 +312,7 @@ def trace_task(source: dict, file_entry: dict, today: str) -> dict:
 
 `{out}` — положения частей, снятые с листа (формат `data/positions`).
 
-Положить в `{INBOX}`.
+Положить в `{INBOX}`. {INBOX_NOTE}
 
 ## Когда закрыто
 
@@ -349,7 +370,10 @@ def manifest_sheets(root: pathlib.Path, source: dict) -> list[dict]:
     path = root / cache_path / "manifest.json"
     if not path.exists():
         return []
-    return load(path).get("sheets") or []
+    data = load(path)
+    vault_dir = data.get("vault_dir") or ""
+    return [{**sheet, "vault_dir": sheet.get("vault_dir") or vault_dir}
+            for sheet in (data.get("sheets") or [])]
 
 
 def front_line_task(source: dict, sheet: dict, today: str) -> dict:
@@ -357,7 +381,9 @@ def front_line_task(source: dict, sheet: dict, today: str) -> dict:
     file_name = sheet.get("file") or ""
     date = str(sheet.get("date") or "")
     tid = f"task-front-line-{slug(page)}"
-    out = f"{INBOX}/front-line-{slug(page)}.pixels.json"
+    vault_dir = (sheet.get("vault_dir") or "").strip("/")
+    source_file = f"{vault_dir}/{file_name}" if vault_dir else file_name
+    out = expect_inbox(source_file, ".pixels.json")
     priority = "high" if date in {"1941-11-28", "1941-12-06"} else "normal"
     body = f"""# Оцифровать линию фронта на {date}
 
@@ -382,11 +408,11 @@ def front_line_task(source: dict, sheet: dict, today: str) -> dict:
 
 `tools/trace_front_line.html`, затем `tools/front_line_trace.py`.
 
-1. Открыть скан листа из хранилища: `Хобби/365сд/Исходники/Lage Ost — атлас Генштаба (LOC)/{file_name}`.
+1. Открыть скан листа из хранилища: `{source_file}`.
 2. Откалибровать лист по 3–6 городам (координаты есть в `data/places.json`; для листа
    `ca000124` калибровка уже лежит в `data/calibration/lage-ost-ca000124.json` — её можно
    загрузить в инструменте кнопкой «загрузить JSON»).
-3. Обвести линию фронта в `trace_front_line.html` и выгрузить пиксели (`front-line-pixels.json`).
+3. Обвести линию фронта в `trace_front_line.html` и выгрузить пиксели, сохранив файл под именем из раздела ниже.
 4. Положить выгрузку во входящие под именем из раздела ниже — движок переведёт её в
    `data/front_lines/1941.json` командой `front_line_trace.py`.
 
@@ -394,7 +420,7 @@ def front_line_task(source: dict, sheet: dict, today: str) -> dict:
 
 `{out}` — выгрузка обводки линии (`pixels` + `calibration_points` из `trace_front_line.html`).
 
-Положить в `{INBOX}`.
+Положить в `{INBOX}`. {INBOX_NOTE}
 
 ## Когда закрыто
 
@@ -407,7 +433,7 @@ def front_line_task(source: dict, sheet: dict, today: str) -> dict:
     return {
         "id": tid, "kind": "trace-front-line", "status": "open", "priority": priority,
         "created": today,
-        "about": {"source_id": source["id"], "page": page, "file": file_name, "date": date},
+        "about": {"source_id": source["id"], "page": page, "file": source_file, "date": date},
         "tool": "trace_front_line.html", "estimate_min": 90, "depends_on": [],
         "expects": [{"path": out, "why": "выгрузка обводки линии фронта", "required": True}],
         "done_when": [f"в data/front_lines/1941.json есть линия fl-{date} с провенансом на лист {page}",
@@ -443,6 +469,7 @@ def generate(root: pathlib.Path, today: str) -> list[dict]:
             wanted_places.setdefault(place_id, set()).add("events")
 
     tasks: list[dict] = []
+    used_ids: set[str] = set()
     georef_ids: dict[str, str] = {}  # ключ — путь к файлу листа
 
     for source_id, source in sorted(sources.items()):
@@ -455,10 +482,15 @@ def generate(root: pathlib.Path, today: str) -> list[dict]:
                 georef_ids[file_entry["path"]] = state.get("task_id") or ""
                 if not any(position_from_sheet(pos, source_id, file_entry["path"], len(files))
                            for pos in positions):
-                    tasks.append(trace_task(source, file_entry, today))
+                    task = _unique_task(trace_task(source, file_entry, today),
+                                        file_entry["path"], used_ids)
+                    used_ids.add(task["id"])
+                    tasks.append(task)
                 continue
             priority = "high" if source_id == "src-mapywig-100k" and "Klin" in file_entry["path"] else "normal"
-            task = georef_task(source, file_entry, priority, today)
+            task = _unique_task(georef_task(source, file_entry, priority, today),
+                                file_entry["path"], used_ids)
+            used_ids.add(task["id"])
             tasks.append(task)
             georef_ids[file_entry["path"]] = task["id"]
 
@@ -472,7 +504,11 @@ def generate(root: pathlib.Path, today: str) -> list[dict]:
                 continue
             if any(line_covers_sheet(line, source_id, date, page) for line in lines):
                 continue
-            tasks.append(front_line_task(source, sheet, today))
+            task = front_line_task(source, sheet, today)
+            while task["id"] in used_ids:
+                task["id"] += "-2"
+            used_ids.add(task["id"])
+            tasks.append(task)
 
     missing = sorted(pid for pid in wanted_places
                      if pid in places and places[pid].get("state") == "unfound")
@@ -483,8 +519,12 @@ def generate(root: pathlib.Path, today: str) -> list[dict]:
             # Для декабря 1941 подходит лист Клина: Высоковск, Ямуга, Селинское — его район.
             target, sheet_file = next(((s, f) for s, f in pairs if "Klin" in f["path"]), pairs[0])
             georef_id = georef_ids.get(sheet_file["path"], "")
-            tasks.append(places_task(target, {"source_id": target["id"], "file": sheet_file["path"]},
-                                     [places[pid] for pid in missing], georef_id, today))
+            task = _unique_task(
+                places_task(target, {"source_id": target["id"], "file": sheet_file["path"]},
+                            [places[pid] for pid in missing], georef_id, today),
+                sheet_file["path"], used_ids)
+            used_ids.add(task["id"])
+            tasks.append(task)
 
     return tasks
 
@@ -572,18 +612,130 @@ def check(root: pathlib.Path) -> int:
     return 1 if bad else 0
 
 
-def find_expected(root: pathlib.Path, task: dict) -> tuple[list[str], list[str]]:
-    found, missing = [], []
-    vault = pathlib.Path.home() / "Documents/Obsidian Vault"
+def _vault_bases(root: pathlib.Path) -> list[pathlib.Path]:
+    """Где искать входящие: Obsidian vault (боевой) и корень проекта (тесты/фикстуры)."""
+    return [pathlib.Path.home() / "Documents/Obsidian Vault", root]
+
+
+def _source_dirname(task: dict) -> str:
+    about = task.get("about") or {}
+    source = about.get("file") or ""
+    return os.path.dirname(source)
+
+
+def _inbox_candidates(base: pathlib.Path, filename: str) -> list[pathlib.Path]:
+    inbox = base / INBOX
+    if not inbox.is_dir():
+        return []
+    canonical = inbox / filename
+    found = [canonical] if canonical.is_file() else []
+    found.extend(p for p in sorted(inbox.rglob(filename)) if p.is_file() and p != canonical)
+    return found
+
+
+def _folder_matches(candidate: pathlib.Path, inbox: pathlib.Path, task: dict) -> bool:
+    source_dir = os.path.basename(_source_dirname(task))
+    if not source_dir:
+        return False
+    try:
+        parts = candidate.relative_to(inbox).parts[:-1]
+    except ValueError:
+        return False
+    return source_dir in parts
+
+
+def _shared_expected(all_tasks: dict[str, dict] | None, filename: str) -> bool:
+    if not all_tasks:
+        return False
+    count = 0
+    for task in all_tasks.values():
+        if task.get("status") in {"done", "dropped"}:
+            continue
+        if any(os.path.basename(item.get("path", "")) == filename
+               for item in task.get("expects") or []):
+            count += 1
+    return count > 1
+
+
+def resolve_expected(root: pathlib.Path, task: dict,
+                     all_tasks: dict[str, dict] | None = None
+                     ) -> tuple[list[tuple[pathlib.Path, pathlib.Path]],
+                                list[str], list[tuple[str, list[str]]]]:
+    """Найти ожидаемые файлы: рядом с исходником или во входящих (корень/подпапки).
+
+    Возвращает (найденные (путь, база vault), отсутствующие rel, неоднозначные (имя, пути)).
+    """
+    found: list[tuple[pathlib.Path, pathlib.Path]] = []
+    missing: list[str] = []
+    ambiguous: list[tuple[str, list[str]]] = []
     for item in task.get("expects") or []:
         if not item.get("required", True):
             continue
         rel = item["path"]
-        if (vault / rel).exists() or (root / rel).exists():
-            found.append(rel)
-        else:
+        filename = os.path.basename(rel)
+        adjacent = None
+        for base in _vault_bases(root):
+            dest = base / _source_dirname(task) / filename if _source_dirname(task) else None
+            if dest and dest.is_file():
+                adjacent = (dest, base)
+                break
+        if adjacent:
+            found.append(adjacent)
+            continue
+        candidates = [(c, base) for base in _vault_bases(root)
+                      for c in _inbox_candidates(base, filename)]
+        if not candidates:
             missing.append(rel)
-    return found, missing
+            continue
+        if len(candidates) == 1:
+            cand, base = candidates[0]
+            in_root = cand.parent == base / INBOX
+            if in_root and _shared_expected(all_tasks, filename):
+                ambiguous.append((filename, [str(c) for c, _ in candidates]))
+            else:
+                found.append((cand, base))
+            continue
+        matched = [(c, b) for c, b in candidates
+                   if _folder_matches(c, b / INBOX, task)]
+        if len(matched) == 1:
+            found.append(matched[0])
+        else:
+            ambiguous.append((filename, [str(c) for c, _ in candidates]))
+    return found, missing, ambiguous
+
+
+def _destination(base: pathlib.Path, task: dict, filename: str) -> pathlib.Path | None:
+    source_dir = _source_dirname(task)
+    if not source_dir:
+        return None
+    return base / source_dir / filename
+
+
+def _cleanup_empty_inbox_dirs(path: pathlib.Path, inbox: pathlib.Path) -> None:
+    parent = path.parent
+    while parent != inbox and parent.is_dir():
+        try:
+            parent.rmdir()
+        except OSError:
+            break
+        parent = parent.parent
+
+
+def _unique_task(task: dict, source_path: str, used: set[str]) -> dict:
+    """Развести id задач для одинаковых имён исходников из разных папок."""
+    if task["id"] not in used:
+        return task
+    parent = os.path.basename(os.path.dirname(source_path)) or "root"
+    suffix = slug(parent, 24)
+    if not suffix or suffix == "sheet":
+        suffix = hashlib.sha1(parent.encode("utf-8")).hexdigest()[:6]
+    tid = f"{task['id']}-{suffix}"
+    n = 2
+    while tid in used:
+        tid = f"{task['id']}-{suffix}-{n}"
+        n += 1
+    task["id"] = tid
+    return task
 
 
 def _dataset_errors(root: pathlib.Path) -> list[str]:
@@ -600,12 +752,20 @@ def close(root: pathlib.Path, task_id: str, force: bool = False) -> int:
     if not task:
         print(f"задача '{task_id}' не найдена")
         return 1
-    found, missing = find_expected(root, task)
-    if missing and not force:
-        print("закрытие отклонено — нет ожидаемых файлов:")
-        for path in missing:
-            print(f"  нет: {path}")
-        print("файл без приёма не закрывает задачу: положить во входящие и провести приём")
+    found, missing, ambiguous = resolve_expected(root, task, tasks)
+    if (missing or ambiguous) and not force:
+        if missing:
+            print("закрытие отклонено — нет ожидаемых файлов:")
+            for path in missing:
+                print(f"  нет: {path}")
+        if ambiguous:
+            print("закрытие отклонено — неоднозначное совпадение имён:")
+            for filename, paths in ambiguous:
+                print(f"  {filename}:")
+                for path in paths:
+                    print(f"    {path}")
+        print("файл без приёма не закрывает задачу: положить во входящие "
+              "(при совпадении имён — в разные подпапки) и провести приём")
         return 1
     errors = _dataset_errors(root)
     if errors:
@@ -613,10 +773,26 @@ def close(root: pathlib.Path, task_id: str, force: bool = False) -> int:
         for error in sorted(errors):
             print(f"  {error}")
         return 1
+    moves: list[tuple[pathlib.Path, pathlib.Path, pathlib.Path]] = []
+    for path, base in found:
+        dest = _destination(base, task, path.name)
+        if dest is None or dest == path:
+            continue
+        if dest.exists():
+            print(f"закрытие отклонено — целевой файл уже существует: {dest}")
+            return 1
+        moves.append((path, dest, base / INBOX))
+    for src, dest, inbox in moves:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), str(dest))
+        _cleanup_empty_inbox_dirs(src, inbox)
     task["status"] = "done"
     task["closed"] = dt.date.today().isoformat()
     (root / "tasks" / f"{task_id}.md").write_text(render_task(task), encoding="utf-8")
+    final_paths = [str(_destination(base, task, path.name) or path) for path, base in found]
     print(f"закрыто: {task_id} (файлов найдено: {len(found)}, отсутствует: {len(missing)})")
+    for path in final_paths:
+        print(f"  {path}")
     return 0
 
 

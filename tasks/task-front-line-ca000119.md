@@ -7,13 +7,14 @@ created: '2026-12-29'
 about:
   source_id: src-loc-lage-ost
   page: ca000119
-  file: Lage Ost 1941-11-12 (LOC gct00491 ca000119) pct75.jpg
+  file: Хобби/365сд/Исходники/Lage Ost — атлас Генштаба (LOC)/Lage Ost 1941-11-12 (LOC gct00491 ca000119)
+    pct75.jpg
   date: '1941-11-12'
 tool: trace_front_line.html
 estimate_min: 90
 depends_on: []
 expects:
-- path: Хобби/365сд/Входящие для разбора/front-line-ca000119.pixels.json
+- path: Хобби/365сд/Входящие для разбора/Lage Ost 1941-11-12 (LOC gct00491 ca000119) pct75.pixels.json
   why: выгрузка обводки линии фронта
   required: true
 done_when:
@@ -48,15 +49,15 @@ done_when:
 2. Откалибровать лист по 3–6 городам (координаты есть в `data/places.json`; для листа
    `ca000124` калибровка уже лежит в `data/calibration/lage-ost-ca000124.json` — её можно
    загрузить в инструменте кнопкой «загрузить JSON»).
-3. Обвести линию фронта в `trace_front_line.html` и выгрузить пиксели (`front-line-pixels.json`).
+3. Обвести линию фронта в `trace_front_line.html` и выгрузить пиксели, сохранив файл под именем из раздела ниже.
 4. Положить выгрузку во входящие под именем из раздела ниже — движок переведёт её в
    `data/front_lines/1941.json` командой `front_line_trace.py`.
 
 ## Что ждём во входящих
 
-`Хобби/365сд/Входящие для разбора/front-line-ca000119.pixels.json` — выгрузка обводки линии (`pixels` + `calibration_points` из `trace_front_line.html`).
+`Хобби/365сд/Входящие для разбора/Lage Ost 1941-11-12 (LOC gct00491 ca000119) pct75.pixels.json` — выгрузка обводки линии (`pixels` + `calibration_points` из `trace_front_line.html`).
 
-Положить в `Хобби/365сд/Входящие для разбора`.
+Положить в `Хобби/365сд/Входящие для разбора`. Если у файлов из разных задач совпадают имена — разложить их по разным подпапкам внутри входящих (например, повторив имя исходной папки); если имена уникальны — можно положить прямо в корень.
 
 ## Когда закрыто
 
