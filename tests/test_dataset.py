@@ -908,6 +908,71 @@ class TestPositions(DatasetCase):
         self.assert_error("ни геометрии, ни пункта")
 
 
+class TestPositionsImport(DatasetCase):
+    """Выгрузка trace_front_line.html → data/positions/ без ручной правки."""
+
+    def _position(self, **overrides) -> dict:
+        base = {
+            "id": "pos-1941-12-11-0900-test-div-1",
+            "unit": "test-div",
+            "as_of": {"date": "1941-12-11", "time": "09:00", "precision": "timestamp"},
+            "kind": "sector",
+            "geometry": {"type": "LineString", "coordinates": [[36.5, 56.3], [36.6, 56.31]]},
+            "label": "по состоянию на 9:00 11.12.1941",
+            "sheet": {"source_id": "src-test", "locator": {"quote": "по состоянию на 9:00 11.12.1941"},
+                      "colour": "красный", "legend": "сплошная красная линия"},
+            "basis": "map",
+            "accuracy_m": 250,
+            "status": "черновик",
+        }
+        base.update(overrides)
+        return base
+
+    def _export(self, positions: list[dict], year: int = 1941) -> pathlib.Path:
+        path = pathlib.Path(self.tmp) / "positions-klin-vi-1942.json"
+        path.write_text(json.dumps({"year": year, "positions": positions}, ensure_ascii=False),
+                        encoding="utf-8")
+        return path
+
+    def test_export_is_imported_without_manual_edits(self) -> None:
+        import positions_import
+        path = self._export([self._position()])
+        code, messages = positions_import.import_file(
+            pathlib.Path(self.root), path, False, self.vault)
+        self.assertEqual(code, 0, messages)
+        stored = self.load("data/positions/1941.json")
+        self.assertEqual(stored["year"], 1941)
+        self.assertEqual(stored["positions"][0]["id"], "pos-1941-12-11-0900-test-div-1")
+        self.assertEqual(self.errors(), [])
+
+    def test_invalid_export_is_rejected(self) -> None:
+        import positions_import
+        path = self._export([self._position(unit="")])
+        code, messages = positions_import.import_file(
+            pathlib.Path(self.root), path, False, self.vault)
+        self.assertEqual(code, 1)
+        self.assertTrue(any("ОШИБКА" in m for m in messages), messages)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "data/positions/1941.json")))
+
+    def test_duplicate_id_is_rejected(self) -> None:
+        import positions_import
+        path = self._export([self._position()])
+        self.assertEqual(positions_import.import_file(
+            pathlib.Path(self.root), path, False, self.vault)[0], 0)
+        code, messages = positions_import.import_file(
+            pathlib.Path(self.root), path, False, self.vault)
+        self.assertEqual(code, 1)
+        self.assertTrue(any("уже есть" in m for m in messages), messages)
+
+    def test_check_does_not_write(self) -> None:
+        import positions_import
+        path = self._export([self._position()])
+        code, _ = positions_import.import_file(
+            pathlib.Path(self.root), path, True, self.vault)
+        self.assertEqual(code, 0)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "data/positions/1941.json")))
+
+
 class TestTrajectories(unittest.TestCase):
     """Расчёт промежуточных положений: правдоподобие скорости и разрывы."""
 
@@ -2040,6 +2105,83 @@ class TestBuild(DatasetCase):
         code, messages = builder.build(self.root, self.vault, check=True)
         self.assertEqual(code, 1)
         self.assertTrue(any("РАСХОЖДЕНИЕ" in msg for msg in messages))
+
+
+class TestPositionFramesViewerReport(DatasetCase):
+    """Кадры положений с шагом 6 ч, просмотрщик с пунктиром и отчёт с колонками."""
+
+    def _pos(self, pid: str, date: str, time: str, lon: float, lat: float) -> dict:
+        return {
+            "id": pid, "unit": "test-div",
+            "as_of": {"date": date, "time": time, "precision": "timestamp"},
+            "kind": "cp", "label": f"подпись {pid}",
+            "geometry": {"type": "Point", "coordinates": [lon, lat]},
+            "sheet": {"source_id": "src-test", "locator": {"quote": "цитата"}},
+            "basis": "text", "accuracy_m": 2000, "status": "черновик",
+        }
+
+    def _positions(self) -> None:
+        self.save("data/positions/1941.json", {
+            "year": 1941,
+            "positions": [
+                self._pos("pos-a", "1941-12-10", "09:00", 36.50, 56.30),
+                self._pos("pos-b", "1941-12-12", "09:00", 36.50, 56.50),
+            ],
+        })
+
+    def test_frames_separate_observed_and_derived(self) -> None:
+        self._positions()
+        code, messages = builder.build(self.root, self.vault)
+        self.assertEqual(code, 0, messages)
+        payload = self.load("data/dist/frames.json")
+        self.assertEqual(payload["step_hours"], 6)
+        frames = payload["position_frames"]
+        self.assertTrue(frames)
+        first = next(f for f in frames if f["at"] == "1941-12-10T09:00")
+        self.assertEqual([f["properties"]["pos_id"] for f in first["observed"]], ["pos-a"])
+        self.assertEqual(first["derived"], [])
+        derived_frames = [f for f in frames if f["derived"]]
+        self.assertTrue(derived_frames)
+        derived = derived_frames[0]["derived"][0]["properties"]
+        self.assertTrue(derived["derived"])
+        self.assertEqual(derived["unit"], "test-div")
+        self.assertEqual(derived["between"], ["pos-a", "pos-b"])
+        self.assertEqual(derived_frames[0]["observed"], [])
+
+    def test_artifacts_and_viewer_are_built(self) -> None:
+        self._positions()
+        code, messages = builder.build(self.root, self.vault)
+        self.assertEqual(code, 0, messages)
+        traj_path = os.path.join(self.root, builder.TRAJECTORIES_PATH)
+        viewer_path = os.path.join(self.root, builder.VIEWER_PATH)
+        self.assertTrue(os.path.exists(traj_path))
+        self.assertTrue(os.path.exists(viewer_path))
+        with open(viewer_path, encoding="utf-8") as fh:
+            viewer = fh.read()
+        self.assertNotIn("__POSITION_FRAMES_JSON__", viewer)
+        self.assertIn("position_frames", viewer)
+        self.assertIn("показывать расчёт", viewer)
+        self.assertIn("setLineDash", viewer)
+        code, messages = builder.build(self.root, self.vault, check=True)
+        self.assertEqual(code, 0, messages)
+
+    def test_report_has_position_columns_and_derived_mark(self) -> None:
+        self._positions()
+        code, messages = builder.build(self.root, self.vault)
+        self.assertEqual(code, 0, messages)
+        with open(os.path.join(self.root, builder.CHRONO_PATH), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("| Время | Формирование | Вид геометрии | Базис | Точность | Пометка |", text)
+        self.assertIn("| 1941-12-10 09:00 | test-div | cp | text | 2000 м | наблюдение |", text)
+        self.assertIn("| расчёт |", text)
+
+    def test_trace_tool_has_bands_and_positions_export(self) -> None:
+        path = os.path.join(REPO, "tools/trace_front_line.html")
+        with open(path, encoding="utf-8") as fh:
+            html = fh.read()
+        for needle in ("bandUnit", "bandDate", "bandTime", "bandKind", "bandColour",
+                       "bandLegend", "exportPositions", "positions-"):
+            self.assertIn(needle, html)
 
 
 if __name__ == "__main__":
