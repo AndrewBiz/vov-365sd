@@ -1,6 +1,204 @@
 {
-  "updated": "2026-11-27",
+  "updated": "2026-12-29",
   "tasks": [
+    {
+      "id": "task-front-line-ca000116",
+      "kind": "trace-front-line",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-loc-lage-ost",
+        "page": "ca000116",
+        "file": "Lage Ost 1941-11-02 (LOC gct00491 ca000116) pct75.jpg",
+        "date": "1941-11-02"
+      }
+    },
+    {
+      "id": "task-front-line-ca000117",
+      "kind": "trace-front-line",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-loc-lage-ost",
+        "page": "ca000117",
+        "file": "Lage Ost 1941-11-05 (LOC gct00491 ca000117) pct75.jpg",
+        "date": "1941-11-05"
+      }
+    },
+    {
+      "id": "task-front-line-ca000118",
+      "kind": "trace-front-line",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-loc-lage-ost",
+        "page": "ca000118",
+        "file": "Lage Ost 1941-11-09 (LOC gct00491 ca000118) pct75.jpg",
+        "date": "1941-11-09"
+      }
+    },
+    {
+      "id": "task-front-line-ca000119",
+      "kind": "trace-front-line",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-loc-lage-ost",
+        "page": "ca000119",
+        "file": "Lage Ost 1941-11-12 (LOC gct00491 ca000119) pct75.jpg",
+        "date": "1941-11-12"
+      }
+    },
+    {
+      "id": "task-front-line-ca000120",
+      "kind": "trace-front-line",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-loc-lage-ost",
+        "page": "ca000120",
+        "file": "Lage Ost 1941-11-18 (LOC gct00491 ca000120) pct75.jpg",
+        "date": "1941-11-18"
+      }
+    },
+    {
+      "id": "task-front-line-ca000121",
+      "kind": "trace-front-line",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-loc-lage-ost",
+        "page": "ca000121",
+        "file": "Lage Ost 1941-11-23 (LOC gct00491 ca000121) pct75.jpg",
+        "date": "1941-11-23"
+      }
+    },
+    {
+      "id": "task-front-line-ca000122",
+      "kind": "trace-front-line",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-loc-lage-ost",
+        "page": "ca000122",
+        "file": "Lage Ost 1941-11-25 (LOC gct00491 ca000122) pct75.jpg",
+        "date": "1941-11-25"
+      }
+    },
+    {
+      "id": "task-front-line-ca000123",
+      "kind": "trace-front-line",
+      "status": "open",
+      "priority": "high",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-loc-lage-ost",
+        "page": "ca000123",
+        "file": "Lage Ost 1941-11-28 (LOC gct00491 ca000123) pct75.jpg",
+        "date": "1941-11-28"
+      }
+    },
+    {
+      "id": "task-front-line-ca000124",
+      "kind": "trace-front-line",
+      "status": "open",
+      "priority": "high",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-loc-lage-ost",
+        "page": "ca000124",
+        "file": "Lage Ost 1941-12-06 (LOC gct00491 ca000124) pct75.jpg",
+        "date": "1941-12-06"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-n-36-iii-ost-ghask-vi-1942-uniberk-c0484",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-Ost_Ghask_VI.1942_uniberk_C048443875.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-n-36-iii-west-ssytschewka-x-1942-uniberk",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-West_Ssytschewka_X.1942_uniberk_C061953815.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-n-37-i-ost-moskau-xii-1942-uniberk-c0619",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-37-I-Ost_Moskau_XII.1942_uniberk_C061954411.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-o-36-xv-west-torshok-vi-1942-uniberk-c06",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XV-West_Torshok_VI.1942_uniberk_C061954651.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-o-36-xvii-ost-jeljzy-ii-1941-uniberk-c06",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XVII-Ost_Jeljzy_II.1941_uniberk_C061954688.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-o-36-xvii-west-jeljzy-ii-1941-uniberk-c0",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XVII-West_Jeljzy_II.1941_uniberk_C061954697.jpg"
+      }
+    },
     {
       "id": "task-georef-mapywig-100k-o-36-xviii-ost-rshew-ix-1942",
       "kind": "georeference-sheet",
@@ -14,6 +212,30 @@
       }
     },
     {
+      "id": "task-georef-mapywig-100k-o-36-xviii-west-rshew-xii-1942-uniberk-c",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XVIII-West_Rshew_XII.1942_uniberk_C061954712.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-o-37-xiii-west-kimry-v-1942-uniberk-c061",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-37-XIII-West_Kimry_V.1942_uniberk_C061954749.jpg"
+      }
+    },
+    {
       "id": "task-georef-mapywig-100k-o-37-xvi-ost-klin-vi-1942",
       "kind": "georeference-sheet",
       "status": "open",
@@ -23,6 +245,102 @@
       "about": {
         "source_id": "src-mapywig-100k",
         "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-37-XVI-Ost_Klin_VI.1942.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-o-37-xvi-west-klin-vi-1942-uniberk-c0619",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "high",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-37-XVI-West_Klin_VI.1942_uniberk_C061954767.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-rkka-100k-o-36-143-viii-1934-mcm92570",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/O-36-143_VIII.1934_McM92570.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-rkka-100k-o-37-111-kimry-vii-1941-mcm92575",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/O-37-111_(KIMRY)_VII.1941_McM92575.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-109-loknya-1939-greif",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-109_Loknya_1939_greif.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-121-novosokol-niki-1939-gre",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-121_Novosokol`niki_1939_greif.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-133-st-opuxliki-1939-greif",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-133_St._Opuxliki_1939_greif.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-141-rzhev-1935-greif",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-141_Rzhev_1935_greif.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-rkka-100k-rkka100-o-36-142-g-pogoreloe-1935-greif",
+      "kind": "georeference-sheet",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-rkka-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg"
       }
     },
     {
