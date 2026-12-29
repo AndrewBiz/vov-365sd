@@ -1089,6 +1089,41 @@ class TestResearcherTasks(unittest.TestCase):
         self.assertEqual(places_task["about"]["place_ids"], ["pl-test"])
         self.assertTrue(places_task["depends_on"], "задача на пункты должна ждать привязку листа")
 
+    def _set_calibration(self, status: str) -> None:
+        (self.root / "data/calibration/index.json").write_text(
+            self.json.dumps({"sheets": [{
+                "source_id": "src-maps",
+                "file": "Исходники/Russland_100K_O-37-XVI-Ost_Klin_VI.1942.jpg",
+                "status": status}]}), encoding="utf-8")
+
+    def test_trace_positions_generated_for_georef_sheet(self) -> None:
+        self._set_calibration("georef")
+        self._sync()
+        trace = [t for t in self.tasks.all_tasks(self.root).values()
+                 if t["kind"] == "trace-positions"]
+        self.assertEqual(len(trace), 1)
+        task = trace[0]
+        self.assertEqual(task["id"], "task-trace-maps-o-37-xvi-ost-klin-vi-1942")
+        self.assertEqual(task["tool"], "trace_front_line.html")
+        self.assertIn("positions-klin-vi-1942.json", task["expects"][0]["path"])
+        self.assertIn("## Когда закрыто", task["_body"])
+        self.assertEqual(self.tasks.check(self.root), 0)
+        self._sync()
+        self.assertEqual(
+            len([t for t in self.tasks.all_tasks(self.root).values()
+                 if t["kind"] == "trace-positions"]), 1)
+
+    def test_trace_positions_skipped_when_map_position_exists(self) -> None:
+        self._set_calibration("georef")
+        path = self.root / "data/positions/1941.json"
+        payload = self.json.loads(path.read_text(encoding="utf-8"))
+        payload["positions"][0]["basis"] = "map"
+        path.write_text(self.json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        self._sync()
+        trace = [t for t in self.tasks.all_tasks(self.root).values()
+                 if t["kind"] == "trace-positions"]
+        self.assertEqual(trace, [])
+
     def test_second_run_does_not_duplicate(self) -> None:
         self._sync()
         before = len(list((self.root / "tasks").glob("task-*.md")))
@@ -1108,6 +1143,17 @@ class TestResearcherTasks(unittest.TestCase):
     def test_close_refused_without_files(self) -> None:
         self._sync()
         georef = next(iter(self.tasks.all_tasks(self.root).values()))
+        code = self.tasks.close(self.root, georef["id"])
+        self.assertEqual(code, 1)
+        self.assertEqual(self.tasks.all_tasks(self.root)[georef["id"]]["status"], "open")
+
+    def test_close_refused_on_red_dataset(self) -> None:
+        self._sync()
+        georef = next(iter(self.tasks.all_tasks(self.root).values()))
+        for item in georef["expects"]:
+            path = self.root / item["path"]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("{}", encoding="utf-8")
         code = self.tasks.close(self.root, georef["id"])
         self.assertEqual(code, 1)
         self.assertEqual(self.tasks.all_tasks(self.root)[georef["id"]]["status"], "open")
