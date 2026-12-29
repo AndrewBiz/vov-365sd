@@ -1189,6 +1189,46 @@ class TestResearcherTasks(unittest.TestCase):
                  if t["kind"] == "trace-positions"]
         self.assertEqual(trace, [])
 
+    def test_front_line_task_generated_from_manifest(self) -> None:
+        sources_path = self.root / "data/sources.json"
+        sources = self.json.loads(sources_path.read_text(encoding="utf-8"))
+        sources["sources"].append({
+            "id": "src-hist", "kind": "historical-map", "title": "Атлас Lage Ost",
+            "derivative_path": "docs/sources/тест.md", "cache_path": "data/cache/hist",
+            "received": "2026-12-29",
+        })
+        sources_path.write_text(self.json.dumps(sources, ensure_ascii=False), encoding="utf-8")
+        cache = self.root / "data/cache/hist"
+        cache.mkdir(parents=True)
+        (cache / "manifest.json").write_text(self.json.dumps({"sheets": [{
+            "date": "1941-12-06", "page": "ca000124",
+            "file": "Lage Ost 1941-12-06 (LOC gct00491 ca000124) pct75.jpg",
+        }]}, ensure_ascii=False), encoding="utf-8")
+        (self.root / "data/front_lines").mkdir(parents=True)
+        (self.root / "data/front_lines/1941.json").write_text(
+            self.json.dumps({"front_lines": []}), encoding="utf-8")
+
+        generated = [t for t in self.tasks.generate(self.root, "2026-12-29")
+                     if t["kind"] == "trace-front-line"]
+        self.assertEqual(len(generated), 1)
+        task = generated[0]
+        self.assertEqual(task["id"], "task-front-line-ca000124")
+        self.assertEqual(task["priority"], "high")
+        self.assertEqual(task["about"]["date"], "1941-12-06")
+        self.assertIn("front-line-ca000124.pixels.json", task["expects"][0]["path"])
+
+        (self.root / "data/front_lines/1941.json").write_text(self.json.dumps({
+            "front_lines": [{
+                "id": "fl-1941-12-06",
+                "date": {"value": {"from": "1941-12-06", "to": "1941-12-06", "precision": "day"}},
+                "provenance": {"source_id": "src-hist", "locator": {
+                    "sheet": "ca000124", "sheet_date": "1941-12-06"}},
+            }]
+        }, ensure_ascii=False), encoding="utf-8")
+        generated = [t for t in self.tasks.generate(self.root, "2026-12-29")
+                     if t["kind"] == "trace-front-line"]
+        self.assertEqual(generated, [])
+
     def test_second_run_does_not_duplicate(self) -> None:
         self._sync()
         before = len(list((self.root / "tasks").glob("task-*.md")))
