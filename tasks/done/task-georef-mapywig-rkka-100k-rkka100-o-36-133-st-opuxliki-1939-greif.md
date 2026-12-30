@@ -1,25 +1,26 @@
 ---
-id: task-georef-mapywig-rkka-100k-rkka100-o-36-142-g-pogoreloe-1935-greif
+id: task-georef-mapywig-rkka-100k-rkka100-o-36-133-st-opuxliki-1939-greif
 kind: georeference-sheet
-status: open
+status: done
 priority: normal
 created: '2026-12-29'
 about:
   source_id: src-mapywig-rkka-100k
-  file: Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg
+  file: Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-133_St._Opuxliki_1939_greif.jpg
 tool: qgis-georeferencer
 estimate_min: 60
 depends_on: []
 expects:
-- path: Хобби/365сд/Входящие для разбора/RKKA100_O-36-142_G._Pogoreloe_1935_greif.points
+- path: Хобби/365сд/Входящие для разбора/RKKA100_O-36-133_St._Opuxliki_1939_greif.points
   why: 'GCP: чем привязан лист'
   required: true
-- path: Хобби/365сд/Входящие для разбора/RKKA100_O-36-142_G._Pogoreloe_1935_greif.tif
+- path: Хобби/365сд/Входящие для разбора/RKKA100_O-36-133_St._Opuxliki_1939_greif.tif
   why: привязанный GeoTIFF — основа для съёмки координат
   required: true
 done_when:
 - в data/calibration/index.json status=georef с rms_m
 - validate и build --check зелёные
+closed: '2026-12-30'
 ---
 
 # Привязать лист к координатам
@@ -32,7 +33,7 @@ done_when:
 
 ## Что именно
 
-- Лист: `RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg`
+- Лист: `RKKA100_O-36-133_St._Opuxliki_1939_greif.jpg`
 - Источник: `src-mapywig-rkka-100k` — Карты РККА 1:100 000 — Ржев и запад (7 листов, 1934–1941)
 - Требуемая точность привязки: **среднеквадратичная ошибка ≤ 250 м** (масштаб 1:100 000;
   лучше 100–150 м). Больше 250 м — привязку принимать нельзя: на карте это уже полкилометра,
@@ -42,7 +43,7 @@ done_when:
 
 QGIS (уже установлен), модуль **Растр → Georeferencer**.
 
-1. Открыть растр: `RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg` из хранилища.
+1. Открыть растр: `RKKA100_O-36-133_St._Opuxliki_1939_greif.jpg` из хранилища.
 2. Опорные точки — **только координатная сетка** (на листе есть градусная рамка с
    подписями широты и долготы). Внутренние ориентиры — перекрёстки, церкви — не годятся:
    их координат у нас нет, и тогда точка опоры превращается в догадку.
@@ -61,8 +62,8 @@ QGIS (уже установлен), модуль **Растр → Georeferencer*
 
 ## Что ждём во входящих
 
-`Хобби/365сд/Входящие для разбора/RKKA100_O-36-142_G._Pogoreloe_1935_greif.points` — файл точек Georeferencer
-`Хобби/365сд/Входящие для разбора/RKKA100_O-36-142_G._Pogoreloe_1935_greif.tif` — привязанный GeoTIFF (LZW, EPSG:3857)
+`Хобби/365сд/Входящие для разбора/RKKA100_O-36-133_St._Opuxliki_1939_greif.points` — файл точек Georeferencer
+`Хобби/365сд/Входящие для разбора/RKKA100_O-36-133_St._Opuxliki_1939_greif.tif` — привязанный GeoTIFF (LZW, EPSG:3857)
 
 Положить в `Хобби/365сд/Входящие для разбора`. Имя — как указано: по нему задача и закрывается. Если у файлов из разных задач совпадают имена — разложить их по разным подпапкам внутри входящих (например, повторив имя исходной папки); если имена уникальны — можно положить прямо в корень.
 
