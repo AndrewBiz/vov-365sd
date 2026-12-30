@@ -1,7 +1,7 @@
 ---
 id: task-georef-mapywig-rkka-100k-o-37-111-kimry-vii-1941-mcm92575
 kind: georeference-sheet
-status: open
+status: done
 priority: normal
 created: '2026-12-29'
 about:
@@ -20,6 +20,7 @@ expects:
 done_when:
 - в data/calibration/index.json status=georef с rms_m
 - validate и build --check зелёные
+closed: '2026-12-30'
 ---
 
 # Привязать лист к координатам
