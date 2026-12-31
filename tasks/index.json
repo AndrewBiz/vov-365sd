@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "tasks": [
     {
       "id": "task-front-line-ca000116",
@@ -125,18 +125,6 @@
         "page": "ca000124",
         "file": "Хобби/365сд/Исходники/Lage Ost — атлас Генштаба (LOC)/Lage Ost 1941-12-06 (LOC gct00491 ca000124) pct75.jpg",
         "date": "1941-12-06"
-      }
-    },
-    {
-      "id": "task-georef-mapywig-100k-n-36-iii-ost-ghask-vi-1942-uniberk-c0484",
-      "kind": "georeference-sheet",
-      "status": "open",
-      "priority": "normal",
-      "created": "2026-12-29",
-      "depends_on": [],
-      "about": {
-        "source_id": "src-mapywig-100k",
-        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-Ost_Ghask_VI.1942_uniberk_C048443875.jpg"
       }
     },
     {
@@ -270,6 +258,18 @@
       }
     },
     {
+      "id": "task-trace-mapywig-100k-n-36-iii-ost-ghask-vi-1942-uniberk-c0484",
+      "kind": "trace-positions",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-31",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-Ost_Ghask_VI.1942_uniberk_C048443875.jpg"
+      }
+    },
+    {
       "id": "task-trace-mapywig-100k-n-36-iii-west-ssytschewka-x-1942-uniberk",
       "kind": "trace-positions",
       "status": "open",
@@ -363,6 +363,18 @@
       "about": {
         "source_id": "src-mapywig-rkka-100k",
         "file": "Хобби/365сд/Исходники/Карты 1:100 000 — РККА (1934–1941)/RKKA100_O-36-142_G._Pogoreloe_1935_greif.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-n-36-iii-ost-ghask-vi-1942-uniberk-c0484",
+      "kind": "georeference-sheet",
+      "status": "done",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-36-III-Ost_Ghask_VI.1942_uniberk_C048443875.jpg"
       }
     },
     {
