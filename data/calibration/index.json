@@ -116,6 +116,15 @@
       "gcp": 6,
       "rms_m": 87.2,
       "note": "аффинное преобразование по 6 GCP (координатная сетка); RMS 87.2 м, максимум 110.5 м; GeoTIFF LZW EPSG:3857"
+    },
+    {
+      "source_id": "src-mapywig-100k",
+      "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XVII-Ost_Jeljzy_II.1941_uniberk_C061954688.jpg",
+      "status": "georef",
+      "calibration": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XVII-Ost_Jeljzy_II.1941_uniberk_C061954688.points",
+      "gcp": 6,
+      "rms_m": 59.4,
+      "note": "аффинное преобразование по 6 GCP (координатная сетка); RMS 59.4 м, максимум 67.6 м; GeoTIFF LZW EPSG:3857"
     }
   ]
 }
