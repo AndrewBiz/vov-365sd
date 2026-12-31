@@ -107,6 +107,15 @@
       "gcp": 6,
       "rms_m": 68.3,
       "note": "аффинное преобразование по 6 GCP (координатная сетка); RMS 68.3 м, максимум 96.2 м; GeoTIFF LZW EPSG:3857"
+    },
+    {
+      "source_id": "src-mapywig-100k",
+      "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XV-West_Torshok_VI.1942_uniberk_C061954651.jpg",
+      "status": "georef",
+      "calibration": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XV-West_Torshok_VI.1942_uniberk_C061954651.points",
+      "gcp": 6,
+      "rms_m": 87.2,
+      "note": "аффинное преобразование по 6 GCP (координатная сетка); RMS 87.2 м, максимум 110.5 м; GeoTIFF LZW EPSG:3857"
     }
   ]
 }

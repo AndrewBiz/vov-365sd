@@ -128,18 +128,6 @@
       }
     },
     {
-      "id": "task-georef-mapywig-100k-o-36-xv-west-torshok-vi-1942-uniberk-c06",
-      "kind": "georeference-sheet",
-      "status": "open",
-      "priority": "normal",
-      "created": "2026-12-29",
-      "depends_on": [],
-      "about": {
-        "source_id": "src-mapywig-100k",
-        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XV-West_Torshok_VI.1942_uniberk_C061954651.jpg"
-      }
-    },
-    {
       "id": "task-georef-mapywig-100k-o-36-xvii-ost-jeljzy-ii-1941-uniberk-c06",
       "kind": "georeference-sheet",
       "status": "open",
@@ -282,6 +270,18 @@
       }
     },
     {
+      "id": "task-trace-mapywig-100k-o-36-xv-west-torshok-vi-1942-uniberk-c06",
+      "kind": "trace-positions",
+      "status": "open",
+      "priority": "normal",
+      "created": "2026-12-31",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XV-West_Torshok_VI.1942_uniberk_C061954651.jpg"
+      }
+    },
+    {
       "id": "task-trace-mapywig-rkka-100k-o-36-143-viii-1934-mcm92570",
       "kind": "trace-positions",
       "status": "open",
@@ -399,6 +399,18 @@
       "about": {
         "source_id": "src-mapywig-100k",
         "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-37-I-Ost_Moskau_XII.1942_uniberk_C061954411.jpg"
+      }
+    },
+    {
+      "id": "task-georef-mapywig-100k-o-36-xv-west-torshok-vi-1942-uniberk-c06",
+      "kind": "georeference-sheet",
+      "status": "done",
+      "priority": "normal",
+      "created": "2026-12-29",
+      "depends_on": [],
+      "about": {
+        "source_id": "src-mapywig-100k",
+        "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_O-36-XV-West_Torshok_VI.1942_uniberk_C061954651.jpg"
       }
     },
     {
