@@ -1,7 +1,7 @@
 ---
 id: task-georef-mapywig-100k-n-37-i-ost-moskau-xii-1942-uniberk-c0619
 kind: georeference-sheet
-status: open
+status: done
 priority: normal
 created: '2026-12-29'
 about:
@@ -20,6 +20,7 @@ expects:
 done_when:
 - в data/calibration/index.json status=georef с rms_m
 - validate и build --check зелёные
+closed: '2026-12-31'
 ---
 
 # Привязать лист к координатам

@@ -98,6 +98,15 @@
       "gcp": 16,
       "rms_m": 73.5,
       "note": "аффинное преобразование по 16 GCP (координатная сетка); RMS 73.5 м, максимум 123.9 м; GeoTIFF LZW EPSG:3857"
+    },
+    {
+      "source_id": "src-mapywig-100k",
+      "file": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-37-I-Ost_Moskau_XII.1942_uniberk_C061954411.jpg",
+      "status": "georef",
+      "calibration": "Хобби/365сд/Исходники/Карты 1:100 000 — немецкие 1942/Russland_100K_N-37-I-Ost_Moskau_XII.1942_uniberk_C061954411.points",
+      "gcp": 6,
+      "rms_m": 68.3,
+      "note": "аффинное преобразование по 6 GCP (координатная сетка); RMS 68.3 м, максимум 96.2 м; GeoTIFF LZW EPSG:3857"
     }
   ]
 }
